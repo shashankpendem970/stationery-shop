@@ -1,0 +1,162 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+  CASHIER
+}
+
+enum StockMovementType {
+  INWARD
+  OUTWARD
+  AUDIT_ADJUSTMENT
+  SALE
+  RETURN
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id                String          @id @default(cuid())
+  name              String
+  slug              String          @unique
+  sku               String          @unique
+  description       String
+  sellingPrice      Decimal         @db.Decimal(10, 2)
+  costPrice         Decimal         @db.Decimal(10, 2)
+  stockQuantity     Int             @default(0)
+  lowStockThreshold Int             @default(10)
+  imageUrl          String?
+  isActive          Boolean         @default(true)
+  categoryId        String
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  // Visual/catalog fields preserved from frontend requirements
+  brand             String          @default("Lekhani")
+  hsnCode           String          @default("4820")
+  gstRate           Int             @default(12)
+  rating            Decimal         @default(5.0) @db.Decimal(3, 2)
+  reviewCount       Int             @default(0)
+
+  category          Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  stockMovements    StockMovement[]
+  orderItems        OrderItem[]
+
+  @@index([categoryId])
+  @@index([isActive])
+  @@index([sku])
+  @@map("products")
+}
+
+model User {
+  id             String          @id @default(cuid())
+  name           String
+  email          String          @unique
+  passwordHash   String
+  role           Role            @default(CUSTOMER)
+  isActive       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  stockMovements StockMovement[]
+  customer       Customer?
+
+  @@map("users")
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  phone     String?
+  street    String?
+  city      String?
+  state     String?
+  pincode   String?
+  userId    String?  @unique
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  orders    Order[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("customers")
+}
+
+model Order {
+  id               String      @id @default(cuid())
+  orderNumber      String      @unique
+  customerId       String?
+  customer         Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName     String
+  customerEmail    String
+  customerPhone    String
+  shippingStreet   String
+  shippingCity     String
+  shippingState    String
+  shippingPincode  String
+  shippingLandmark String?
+  subtotal         Decimal     @db.Decimal(10, 2)
+  tax              Decimal     @db.Decimal(10, 2)
+  shipping         Decimal     @db.Decimal(10, 2) @default(0.0)
+  discount         Decimal     @db.Decimal(10, 2) @default(0.0)
+  total            Decimal     @db.Decimal(10, 2)
+  paymentMethod    String      @default("upi")
+  paymentStatus    String      @default("pending")
+  status           String      @default("pending")
+  notes            String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  items            OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name      String
+  sku       String
+  price     Decimal  @db.Decimal(10, 2)
+  quantity  Int
+  imageUrl  String?
+
+  @@map("order_items")
+}
+
+model StockMovement {
+  id              String            @id @default(cuid())
+  productId       String
+  movementType    StockMovementType
+  quantityDelta   Int
+  reason          String
+  referenceId     String?
+  createdAt       DateTime          @default(now())
+  createdByUserId String?
+
+  product         Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdByUser   User?             @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@index([productId])
+  @@index([createdByUserId])
+  @@map("stock_movements")
+}

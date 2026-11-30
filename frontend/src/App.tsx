@@ -1,0 +1,83 @@
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { ToastProvider } from './context/ToastContext';
+import { AuthProvider } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
+
+// Layouts
+import { StoreLayout } from './components/store/StoreLayout';
+import { AdminLayout } from './components/admin/AdminLayout';
+
+// Customer Storefront Pages
+import { HomePage } from './pages/store/HomePage';
+import { ProductDetailPage } from './pages/store/ProductDetailPage';
+import { CartPage } from './pages/store/CartPage';
+import { CheckoutPage } from './pages/store/CheckoutPage';
+import { LoginPage } from './pages/store/LoginPage';
+import { RegisterPage } from './pages/store/RegisterPage';
+
+// Admin Pages
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { AdminProductsPage } from './pages/admin/AdminProductsPage';
+import { AdminInventoryPage } from './pages/admin/AdminInventoryPage';
+import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
+import { AdminBillingPage } from './pages/admin/AdminBillingPage';
+import { AdminSuppliersPage } from './pages/admin/AdminSuppliersPage';
+import { AdminReportsPage } from './pages/admin/AdminReportsPage';
+
+// 404 Page
+import { EmptyState } from './components/common/StateView';
+
+const NotFoundPage: React.FC = () => (
+  <div className="min-h-[70vh] flex items-center justify-center p-6">
+    <EmptyState
+      title="404: Page Not Found"
+      description="The stationery aisle or administrative section you navigated to does not exist."
+      actionText="Return to Storefront"
+      onAction={() => {
+        window.location.href = '/';
+      }}
+    />
+  </div>
+);
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <ToastProvider>
+        <AuthProvider>
+          <CartProvider>
+            <Routes>
+              
+              {/* Customer Storefront Routes */}
+              <Route element={<StoreLayout />}>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/product/:id" element={<ProductDetailPage />} />
+                <Route path="/cart" element={<CartPage />} />
+                <Route path="/checkout" element={<CheckoutPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+
+              {/* Admin Store Management Routes */}
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<AdminDashboardPage />} />
+                <Route path="products" element={<AdminProductsPage />} />
+                <Route path="inventory" element={<AdminInventoryPage />} />
+                <Route path="orders" element={<AdminOrdersPage />} />
+                <Route path="billing" element={<AdminBillingPage />} />
+                <Route path="suppliers" element={<AdminSuppliersPage />} />
+                <Route path="reports" element={<AdminReportsPage />} />
+                <Route path="*" element={<Navigate to="/admin" replace />} />
+              </Route>
+
+            </Routes>
+          </CartProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </BrowserRouter>
+  );
+}
+
+export default App;
