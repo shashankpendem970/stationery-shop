@@ -1,3 +1,11 @@
+import type {
+  Service,
+  ServiceCategory,
+  ServiceEnquiry,
+  CreateEnquiryPayload,
+  UpdateEnquiryQuotePayload,
+} from '../types';
+
 /**
  * Centralized API Client for Maa Tarini Stationery & Book House
  * Communicates with the Node.js/Express REST backend under /api/v1.
@@ -129,21 +137,94 @@ export interface AuthUser {
   role: 'CUSTOMER' | 'ADMIN' | 'CASHIER';
 }
 
+export interface RequestOtpResponse {
+  email: string;
+  expiresInSeconds: number;
+  resendCooldownSeconds: number;
+}
+
+export type VerifyOtpResponse =
+  | {
+      status: 'AUTHENTICATED';
+      user: AuthUser;
+      token: string;
+      csrfToken: string;
+      redirectTo: string;
+    }
+  | {
+      status: 'REGISTRATION_REQUIRED';
+      email: string;
+      registrationToken: string;
+    };
+
+export interface CompleteRegistrationPayload {
+  email: string;
+  registrationToken: string;
+  name: string;
+  preferredCategory?: 'student' | 'artist' | 'business' | 'general';
+}
+
+function persistAuthTokens(token?: string, csrfToken?: string) {
+  if (token) setAuthToken(token);
+  if (csrfToken) setCsrfToken(csrfToken);
+}
+
 export const authApi = {
   login: async (credentials: { email: string; password: string }) => {
     const res = await request<{
       success: boolean;
-      data: { user: AuthUser; token: string; csrfToken: string };
+      data: { user: AuthUser; token: string; csrfToken: string; redirectTo?: string };
     }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
-    if (res.data?.token) {
-      setAuthToken(res.data.token);
+    persistAuthTokens(res.data?.token, res.data?.csrfToken);
+    return res.data;
+  },
+
+  requestOtp: async (email: string) => {
+    const res = await request<{
+      success: boolean;
+      message: string;
+      data: RequestOtpResponse;
+    }>('/auth/request-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+    return res;
+  },
+
+  verifyOtp: async (email: string, otp: string) => {
+    const res = await request<{
+      success: boolean;
+      message: string;
+      data: VerifyOtpResponse;
+    }>('/auth/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email, otp }),
+    });
+    if (res.data?.status === 'AUTHENTICATED') {
+      persistAuthTokens(res.data.token, res.data.csrfToken);
     }
-    if (res.data?.csrfToken) {
-      setCsrfToken(res.data.csrfToken);
-    }
+    return res.data;
+  },
+
+  completeRegistration: async (payload: CompleteRegistrationPayload) => {
+    const res = await request<{
+      success: boolean;
+      message: string;
+      data: {
+        status: 'AUTHENTICATED';
+        user: AuthUser;
+        token: string;
+        csrfToken: string;
+        redirectTo: string;
+      };
+    }>('/auth/complete-registration', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    persistAuthTokens(res.data?.token, res.data?.csrfToken);
     return res.data;
   },
 
@@ -157,7 +238,6 @@ export const authApi = {
       setCsrfToken(null);
     }
   },
-
 
   getMe: async () => {
     const res = await request<{
@@ -334,7 +414,9 @@ export function toFrontendProduct(api: ApiProduct): any {
     category: api.category,
     brand: api.brand,
     price: api.price,
-    originalPrice: api.originalPrice,
+    costPrice: api.costPrice || api.price,
+    originalPrice: api.price, // zero markup
+    unit: (api as any).unit || 'Pcs',
     rating: api.rating || 5.0,
     reviewCount: api.reviewCount || 1,
     stock: api.stockQuantity ?? api.stock,
@@ -350,6 +432,7 @@ export function toFrontendProduct(api: ApiProduct): any {
     specifications: {
       Brand: api.brand,
       SKU: api.sku,
+      Unit: (api as any).unit || 'Pcs',
       'HSN Code': api.hsnCode,
       'GST Tax Slab': `${api.gstRate}%`,
     },
@@ -361,4 +444,161 @@ export function toFrontendProduct(api: ApiProduct): any {
     isFeatured: true,
   };
 }
+
+export const servicesApi = {
+  getAll: async (params?: { category?: string; search?: string; isActive?: boolean | string }) => {
+    const searchParams = new URLSearchParams();
+    if (params?.category) searchParams.append('category', params.category);
+    if (params?.search) searchParams.append('search', params.search);
+    if (params?.isActive !== undefined) searchParams.append('isActive', String(params.isActive));
+
+    const qs = searchParams.toString();
+    const endpoint = `/services${qs ? `?${qs}` : ''}`;
+    const res = await request<{ success: boolean; data: Service[] }>(endpoint);
+    return res.data;
+  },
+
+  getCategories: async () => {
+    const res = await request<{ success: boolean; data: ServiceCategory[] }>('/services/categories');
+    return res.data;
+  },
+
+  getById: async (idOrSlug: string) => {
+    const res = await request<{ success: boolean; data: Service }>(`/services/${idOrSlug}`);
+    return res.data;
+  },
+
+  create: async (payload: {
+    name: string;
+    slug?: string;
+    description: string;
+    serviceCategoryId: string;
+    imageUrl?: string;
+    isActive?: boolean;
+  }) => {
+    const res = await request<{ success: boolean; message: string; data: Service }>('/services', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
+
+  update: async (
+    id: string,
+    payload: Partial<{
+      name: string;
+      slug?: string;
+      description: string;
+      serviceCategoryId: string;
+      imageUrl?: string;
+      isActive?: boolean;
+    }>
+  ) => {
+    const res = await request<{ success: boolean; message: string; data: Service }>(
+      `/services/${id}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }
+    );
+    return res.data;
+  },
+
+  delete: async (id: string) => {
+    const res = await request<{
+      success: boolean;
+      message: string;
+      data: { id: string; isActive?: boolean };
+    }>(`/services/${id}`, {
+      method: 'DELETE',
+    });
+    return res.data;
+  },
+};
+
+export const enquiriesApi = {
+  create: async (payload: CreateEnquiryPayload) => {
+    // If an attachment file is provided, submit as multipart FormData
+    if (payload.attachment) {
+      const formData = new FormData();
+      formData.append('serviceId', payload.serviceId);
+      formData.append('customerName', payload.customerName);
+      formData.append('customerEmail', payload.customerEmail);
+      formData.append('customerPhone', payload.customerPhone);
+      formData.append('quantity', String(payload.quantity || 1));
+      formData.append('requirements', payload.requirements);
+      formData.append('attachment', payload.attachment);
+
+      const res = await request<{ success: boolean; message: string; data: ServiceEnquiry }>(
+        '/enquiries',
+        {
+          method: 'POST',
+          body: formData,
+        }
+      );
+      return res.data;
+    }
+
+    // Otherwise submit as regular JSON
+    const res = await request<{ success: boolean; message: string; data: ServiceEnquiry }>(
+      '/enquiries',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          serviceId: payload.serviceId,
+          customerName: payload.customerName,
+          customerEmail: payload.customerEmail,
+          customerPhone: payload.customerPhone,
+          quantity: payload.quantity || 1,
+          requirements: payload.requirements,
+          attachmentUrl: payload.attachmentUrl,
+        }),
+      }
+    );
+    return res.data;
+  },
+
+  getAll: async (params?: {
+    status?: string;
+    serviceId?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    const searchParams = new URLSearchParams();
+    if (params?.status) searchParams.append('status', params.status);
+    if (params?.serviceId) searchParams.append('serviceId', params.serviceId);
+    if (params?.search) searchParams.append('search', params.search);
+    if (params?.page) searchParams.append('page', String(params.page));
+    if (params?.limit) searchParams.append('limit', String(params.limit));
+
+    const qs = searchParams.toString();
+    const endpoint = `/enquiries${qs ? `?${qs}` : ''}`;
+    const res = await request<{
+      success: boolean;
+      data: { enquiries: ServiceEnquiry[]; pagination: any };
+    }>(endpoint);
+    return res.data;
+  },
+
+  getById: async (idOrNumber: string) => {
+    const res = await request<{ success: boolean; data: ServiceEnquiry }>(
+      `/enquiries/${idOrNumber}`
+    );
+    return res.data;
+  },
+
+  updateQuote: async (id: string, payload: UpdateEnquiryQuotePayload) => {
+    const res = await request<{ success: boolean; message: string; data: ServiceEnquiry }>(
+      `/enquiries/${id}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }
+    );
+    return res.data;
+  },
+};
+
+
 

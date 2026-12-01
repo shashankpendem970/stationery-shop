@@ -4,14 +4,25 @@ import { SESSION_COOKIE_NAME, CSRF_COOKIE_NAME } from './auth';
 
 const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 
+const PUBLIC_AUTH_PATHS = new Set([
+  '/api/v1/auth/login',
+  '/auth/login',
+  '/api/v1/auth/request-otp',
+  '/auth/request-otp',
+  '/api/v1/auth/verify-otp',
+  '/auth/verify-otp',
+  '/api/v1/auth/complete-registration',
+  '/auth/complete-registration',
+]);
+
 export function csrfProtection(req: Request, res: Response, next: NextFunction) {
   // Safe read-only HTTP methods do not require CSRF tokens
   if (SAFE_METHODS.includes(req.method)) {
     return next();
   }
 
-  // Auth login endpoint does not have an existing session yet
-  if (req.path === '/api/v1/auth/login' || req.path === '/auth/login') {
+  // Public authentication endpoints issue a fresh session and CSRF token
+  if (PUBLIC_AUTH_PATHS.has(req.path)) {
     return next();
   }
 

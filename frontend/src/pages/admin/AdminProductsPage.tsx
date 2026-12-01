@@ -66,7 +66,7 @@ export const AdminProductsPage: React.FC = () => {
         category: selectedCategory !== 'all' ? selectedCategory : undefined,
         search: searchQuery || undefined,
         isActive: 'all',
-        limit: 100,
+        limit: 200,
       });
       setProducts(res.products);
     } catch (err) {
@@ -83,7 +83,7 @@ export const AdminProductsPage: React.FC = () => {
       category: selectedCategory !== 'all' ? selectedCategory : undefined,
       search: searchQuery || undefined,
       isActive: 'all',
-      limit: 100,
+      limit: 200,
     })
       .then((res) => {
         if (isMounted) setProducts(res.products);

@@ -1,48 +1,131 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { 
-  Sparkles, 
-  ArrowRight, 
-  SlidersHorizontal, 
-  BookOpen, 
-  PenTool, 
-  Pencil, 
-  GraduationCap, 
-  Briefcase, 
-  Palette, 
-  Paperclip, 
-  Clock, 
-  ShieldCheck, 
+import {
+  ArrowRight,
+  SlidersHorizontal,
+  BookOpen,
+  PenTool,
+  Pencil,
+  GraduationCap,
+  Briefcase,
+  Palette,
+  Paperclip,
+  Clock,
+  ShieldCheck,
   Truck,
-  Loader2
+  Loader2,
+  Printer,
+  Stamp,
+  BookMarked,
+  Send,
+  Search,
+  MapPin,
+  ExternalLink,
 } from 'lucide-react';
 import { CATEGORIES_LIST } from '../../data/mockData';
-import type { Category, Product, CategoryInfo } from '../../types';
+import type { Category, Product, CategoryInfo, Service } from '../../types';
 import { ProductCard } from '../../components/store/ProductCard';
 import { QuickViewModal } from '../../components/store/QuickViewModal';
-import { EmptyState } from '../../components/common/StateView';
-import { productsApi, categoriesApi, toFrontendProduct } from '../../api/client';
+import { ServiceEnquiryModal } from '../../components/store/ServiceEnquiryModal';
+import { EmptyState, ErrorState } from '../../components/common/StateView';
+import { productsApi, categoriesApi, servicesApi, toFrontendProduct } from '../../api/client';
+
+interface ServiceSectionConfig {
+  id: string;
+  slug: 'printing-services' | 'stamps-seals' | 'binding-services';
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const HOMEPAGE_SERVICE_SECTIONS: ServiceSectionConfig[] = [
+  {
+    id: 'printing-services',
+    slug: 'printing-services',
+    eyebrow: 'Digital & Offset Workshop',
+    title: 'Printing Services',
+    subtitle:
+      'Colour laser printing, blueprints, visiting cards, ID cards, and fast Xerox copying.',
+    icon: Printer,
+  },
+  {
+    id: 'stamps-seals',
+    slug: 'stamps-seals',
+    eyebrow: 'Custom Stamp Fabrication',
+    title: 'Stamps & Seals',
+    subtitle:
+      'Self-inking, pre-inked flash, company round seals, and pocket stamps made to order.',
+    icon: Stamp,
+  },
+  {
+    id: 'binding-services',
+    slug: 'binding-services',
+    eyebrow: 'Academic & Office Finishing',
+    title: 'Binding Services',
+    subtitle:
+      'Spiral, wire-o, soft-cover, and hardbound thesis binding with clean lamination.',
+    icon: BookMarked,
+  },
+];
 
 export const HomePage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [sortBy, setSortBy] = useState<'featured' | 'price-low' | 'price-high' | 'rating'>('featured');
-  
+
   const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<CategoryInfo[]>(CATEGORIES_LIST);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [categories, setCategories] = useState<CategoryInfo[]>(CATEGORIES_LIST.slice(0, 11));
+  const [services, setServices] = useState<Service[]>([]);
+  const [loadedQueryKey, setLoadedQueryKey] = useState<string>('');
+  const [servicesLoading, setServicesLoading] = useState<boolean>(true);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [servicesError, setServicesError] = useState<string | null>(null);
 
   const activeCategory = searchParams.get('category') as Category | null;
   const searchQuery = searchParams.get('q') || '';
+  const viewMode = searchParams.get('view');
+  const currentQueryKey = `${activeCategory ?? ''}|${searchQuery}|${sortBy}`;
+  const isLoading = loadedQueryKey !== currentQueryKey && !apiError;
+
+  useEffect(() => {
+    if (viewMode === 'all') {
+      document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [viewMode]);
 
   // Load Categories from Backend
   useEffect(() => {
     let isMounted = true;
-    categoriesApi.getAll()
+    categoriesApi
+      .getAll()
       .then((data) => {
         if (!isMounted || !data || data.length === 0) return;
-        const mapped: CategoryInfo[] = data.map((cat) => {
+        const filtered = data.filter((c) => !c.slug.includes('test') && c.productCount > 0);
+        const mainSlugs = [
+          'writing-instruments',
+          'art-craft',
+          'adhesives-tapes',
+          'office-supplies',
+          'school-supplies',
+          'paper-products',
+          'files-folders',
+          'school-accessories',
+          'lamination-supplies',
+          'notebooks-registers',
+          'accessories',
+        ];
+        filtered.sort((a, b) => {
+          const idxA = mainSlugs.indexOf(a.slug);
+          const idxB = mainSlugs.indexOf(b.slug);
+          if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+          if (idxA !== -1) return -1;
+          if (idxB !== -1) return 1;
+          return a.name.localeCompare(b.name);
+        });
+
+        const mapped: CategoryInfo[] = filtered.map((cat) => {
           const match = CATEGORIES_LIST.find((c) => c.id === cat.slug);
           return {
             id: cat.slug as Category,
@@ -56,7 +139,30 @@ export const HomePage: React.FC = () => {
         setCategories(mapped);
       })
       .catch(() => {
-        // Fallback to CATEGORIES_LIST is already set
+        // Fallback already initialized
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Load Business Services from Backend
+  useEffect(() => {
+    let isMounted = true;
+    servicesApi
+      .getAll({ isActive: true })
+      .then((data) => {
+        if (!isMounted) return;
+        setServices(data);
+        setServicesError(null);
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        setServicesError('Unable to load workshop services right now.');
+      })
+      .finally(() => {
+        if (isMounted) setServicesLoading(false);
       });
 
     return () => {
@@ -68,13 +174,14 @@ export const HomePage: React.FC = () => {
   useEffect(() => {
     let isMounted = true;
 
-    productsApi.getAll({
-      category: activeCategory || undefined,
-      search: searchQuery || undefined,
-      sortBy,
-      isActive: true,
-      limit: 50,
-    })
+    productsApi
+      .getAll({
+        category: activeCategory || undefined,
+        search: searchQuery || undefined,
+        sortBy,
+        isActive: true,
+        limit: 200,
+      })
       .then((res) => {
         if (!isMounted) return;
         const converted = res.products.map(toFrontendProduct);
@@ -83,18 +190,32 @@ export const HomePage: React.FC = () => {
       })
       .catch((err) => {
         if (!isMounted) return;
-        console.warn('API error loading products, using fallback:', err);
+        console.warn('API error loading products:', err);
         setApiError('Unable to load live catalog from database.');
       })
       .finally(() => {
-        if (isMounted) setIsLoading(false);
+        if (isMounted) setLoadedQueryKey(currentQueryKey);
       });
 
     return () => {
       isMounted = false;
     };
-  }, [activeCategory, searchQuery, sortBy]);
+  }, [activeCategory, searchQuery, sortBy, currentQueryKey]);
 
+  const servicesByCategory = useMemo(() => {
+    const grouped: Record<string, Service[]> = {
+      'printing-services': [],
+      'stamps-seals': [],
+      'binding-services': [],
+    };
+    services.forEach((srv) => {
+      const slug = srv.categorySlug || '';
+      if (grouped[slug]) {
+        grouped[slug].push(srv);
+      }
+    });
+    return grouped;
+  }, [services]);
 
   const setCategoryFilter = (cat: Category | null) => {
     const newParams = new URLSearchParams(searchParams);
@@ -108,143 +229,183 @@ export const HomePage: React.FC = () => {
 
   const getCategoryIcon = (iconName: string) => {
     switch (iconName) {
-      case 'BookOpen': return <BookOpen className="w-6 h-6 text-indigo-600" />;
-      case 'PenTool': return <PenTool className="w-6 h-6 text-indigo-600" />;
-      case 'Pencil': return <Pencil className="w-6 h-6 text-indigo-600" />;
-      case 'GraduationCap': return <GraduationCap className="w-6 h-6 text-indigo-600" />;
-      case 'Briefcase': return <Briefcase className="w-6 h-6 text-indigo-600" />;
-      case 'Palette': return <Palette className="w-6 h-6 text-indigo-600" />;
-      default: return <Paperclip className="w-6 h-6 text-indigo-600" />;
+      case 'BookOpen':
+        return <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-[#173B68]" />;
+      case 'PenTool':
+        return <PenTool className="w-5 h-5 sm:w-6 sm:h-6 text-[#173B68]" />;
+      case 'Pencil':
+        return <Pencil className="w-5 h-5 sm:w-6 sm:h-6 text-[#173B68]" />;
+      case 'GraduationCap':
+        return <GraduationCap className="w-5 h-5 sm:w-6 sm:h-6 text-[#173B68]" />;
+      case 'Briefcase':
+        return <Briefcase className="w-5 h-5 sm:w-6 sm:h-6 text-[#173B68]" />;
+      case 'Palette':
+        return <Palette className="w-5 h-5 sm:w-6 sm:h-6 text-[#173B68]" />;
+      default:
+        return <Paperclip className="w-5 h-5 sm:w-6 sm:h-6 text-[#173B68]" />;
     }
   };
 
   return (
-    <div className="space-y-12 pb-16">
-      
-      {/* Hero Section */}
-      <section className="bg-gradient-to-b from-indigo-950 via-slate-900 to-slate-900 text-white pt-12 pb-16 px-4 sm:px-6 relative overflow-hidden">
-        {/* Subtle decorative grid background */}
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#818cf8_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
+    <div className="space-y-10 sm:space-y-12 pb-14">
+      {/* Storefront Hero Section */}
+      <section
+        aria-labelledby="hero-heading"
+        className="bg-gradient-to-br from-[#EFF6FF] via-[#F8FAFC] to-[#DBEAFE]/60 border-b border-[#E2E8F0] py-8 sm:py-10 lg:py-12 px-3 sm:px-6"
+      >
+        <div className="max-w-7xl mx-auto">
+          <div className="glass-panel p-5 sm:p-8 lg:p-10">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+              <div className="lg:col-span-7 space-y-4 sm:space-y-5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
+                  Maa Tarini Stationery &amp; Book House
+                </p>
 
-        <div className="max-w-7xl mx-auto relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 bg-indigo-500/20 text-indigo-300 px-3 py-1 rounded-full text-xs font-semibold border border-indigo-500/30">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                Bengaluru's Trusted Fine Stationery &amp; Office Hub
-              </div>
-
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold tracking-tight text-white leading-tight">
-                Every Great Idea Starts on <span className="text-indigo-300 underline decoration-indigo-500/50">Paper</span>.
-              </h1>
-
-              <p className="text-slate-300 text-sm sm:text-base max-w-xl leading-relaxed">
-                Explore authentic Classmate notebooks, handcrafted Parker &amp; Pilot pens, archival Brustro watercolour sheets, and ergonomic office essentials backed by our real PostgreSQL inventory.
-              </p>
-
-              {/* Quick Action Badges */}
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const el = document.getElementById('catalog-section');
-                    el?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-5 py-3 rounded-xl shadow-lg shadow-indigo-900/50 transition-all flex items-center gap-2"
+                <h1
+                  id="hero-heading"
+                  className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold tracking-tight text-[#173B68] leading-snug"
                 >
-                  Explore Store Catalog <ArrowRight className="w-4 h-4" />
-                </button>
-                <Link
-                  to="/admin"
-                  className="bg-slate-800/80 hover:bg-slate-800 text-slate-200 text-sm font-medium px-4 py-3 rounded-xl border border-slate-700 transition-colors flex items-center gap-2"
-                >
-                  <Briefcase className="w-4 h-4 text-indigo-400" /> Store Management ERP
-                </Link>
+                  Your Everyday Stationery Store
+                </h1>
+
+                <p className="text-[#64748B] text-sm sm:text-base max-w-xl leading-relaxed">
+                  From notebooks and pens to school supplies and art materials, find everything you need for school, college, office and creative work at Maa Tarini Stationery &amp; Book House.
+                </p>
+
+                {/* Primary & Secondary Actions */}
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="h-11 px-5 rounded-lg bg-[#173B68] hover:bg-[#122F54] text-white text-sm font-semibold shadow-xs transition-all duration-150 inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:ring-offset-2"
+                  >
+                    <span>Shop Now</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      document.getElementById('categories-section')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="h-11 px-5 rounded-lg bg-white hover:bg-[#DBEAFE] text-[#173B68] border border-[#173B68] text-sm font-semibold transition-all duration-150 inline-flex items-center justify-center cursor-pointer active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:ring-offset-2"
+                  >
+                    Explore Categories
+                  </button>
+                </div>
+
+                {/* Store Highlights */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-[#E2E8F0] text-xs text-[#64748B]">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-[#2563EB] shrink-0" />
+                    <span>Genuine Stationery Brands</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Truck className="w-4 h-4 text-[#2563EB] shrink-0" />
+                    <span>Free Delivery Over ₹499</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-[#2563EB] shrink-0" />
+                    <span>Same-Day Counter Pickup</span>
+                  </div>
+                </div>
               </div>
 
-              {/* Assurance Trust Badges */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-4 border-t border-slate-800/80 text-xs text-slate-400">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>100% Genuine Brands</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Truck className="w-4 h-4 text-indigo-400 shrink-0" />
-                  <span>Free Delivery &gt; ₹499</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>Counter Pickup in 1 Hr</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Hero Visual Card */}
-            <div className="lg:col-span-5 hidden lg:block">
-              <div className="relative">
-                <div className="relative rounded-2xl overflow-hidden border border-slate-700 shadow-2xl aspect-4/3">
-                  <img
-                    src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=80"
-                    alt="Fine stationery display"
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent flex flex-col justify-end p-6">
-                    <span className="text-xs font-mono uppercase text-indigo-300">New Semester &amp; Office Arrival</span>
-                    <h3 className="text-lg font-bold text-white">Classmate Pulse &amp; Parker Fountain Pens</h3>
-                    <p className="text-xs text-slate-300 mt-1">Starting from ₹185 &bull; Bulk student packs available</p>
+              {/* Glass Store Showcase Panel */}
+              <div className="lg:col-span-5">
+                <div className="glass-panel bg-white/75 border border-[#DBEAFE] p-5 sm:p-6 flex flex-col sm:flex-row lg:flex-col items-center gap-4 text-center sm:text-left lg:text-center">
+                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-white border border-[#E2E8F0] p-2 shrink-0 flex items-center justify-center shadow-xs">
+                    <img
+                      src="/images/maa-tarini-logo.png"
+                      alt="Maa Tarini Stationery & Book House"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <h2 className="font-serif text-lg font-bold text-[#173B68]">
+                      Books, Stationery &amp; Print Services
+                    </h2>
+                    <p className="text-xs text-[#64748B] leading-relaxed">
+                      School books, registers, pens, art supplies, lamination, and custom stamp &amp; printing services under one roof.
+                    </p>
+                    <div className="flex flex-wrap justify-center sm:justify-start lg:justify-center gap-1.5 pt-1 text-[11px] font-medium text-[#173B68]">
+                      <span className="bg-[#EFF6FF] border border-[#DBEAFE] px-2.5 py-1 rounded-md">
+                        School &amp; College
+                      </span>
+                      <span className="bg-[#EFF6FF] border border-[#DBEAFE] px-2.5 py-1 rounded-md">
+                        Office Supplies
+                      </span>
+                      <span className="bg-[#EFF6FF] border border-[#DBEAFE] px-2.5 py-1 rounded-md">
+                        Xerox &amp; Stamps
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-
           </div>
         </div>
       </section>
 
-      {/* Categories Visual Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="flex items-end justify-between mb-6">
+      {/* Shop by Category */}
+      <section
+        id="categories-section"
+        className="max-w-7xl mx-auto px-3 sm:px-6"
+        aria-labelledby="categories-heading"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-2 mb-5">
           <div>
-            <span className="text-xs font-semibold text-indigo-600 uppercase tracking-wider">Browse by Need</span>
-            <h2 className="text-2xl font-serif font-bold text-slate-900 mt-1">
-              Stationery Categories
+            <span className="text-xs font-semibold text-[#2563EB] uppercase tracking-wider">
+              Browse by Need
+            </span>
+            <h2
+              id="categories-heading"
+              className="text-xl sm:text-2xl font-serif font-bold text-[#173B68] mt-1"
+            >
+              Shop by Category
             </h2>
           </div>
           {activeCategory && (
             <button
+              type="button"
               onClick={() => setCategoryFilter(null)}
-              className="text-xs text-indigo-600 hover:underline font-semibold"
+              className="text-xs text-[#2563EB] hover:underline font-semibold cursor-pointer"
             >
               Clear Category Filter &times;
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4">
           {categories.map((cat) => {
             const isSelected = activeCategory === cat.id;
+            const itemLabel = cat.itemCount === 1 ? '1 Item' : `${cat.itemCount} Items`;
             return (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setCategoryFilter(isSelected ? null : cat.id)}
-                className={`p-4 rounded-xl border text-left transition-all flex flex-col justify-between group ${
+                className={`p-3.5 sm:p-4 rounded-xl border text-left transition-all duration-150 flex flex-col justify-between group cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#2563EB] ${
                   isSelected
-                    ? 'bg-indigo-50 border-indigo-500 shadow-xs ring-2 ring-indigo-500/20'
-                    : 'bg-white border-slate-200 hover:border-indigo-300 hover:shadow-xs'
+                    ? 'bg-[#EFF6FF] border-[#2563EB] shadow-xs ring-2 ring-[#2563EB]/20'
+                    : 'bg-white border-[#E2E8F0] hover:border-[#2563EB] hover:bg-[#EFF6FF]/40 hover:shadow-xs'
                 }`}
               >
-                <div className="p-2.5 rounded-lg bg-slate-50 w-fit mb-3 group-hover:bg-indigo-50 transition-colors">
+                <div
+                  className={`p-2 rounded-lg w-fit mb-2.5 transition-colors ${
+                    isSelected
+                      ? 'bg-[#DBEAFE]'
+                      : 'bg-[#EFF6FF] group-hover:bg-[#DBEAFE]'
+                  }`}
+                >
                   {getCategoryIcon(cat.iconName)}
                 </div>
                 <div>
-                  <h3 className="font-semibold text-slate-900 text-xs sm:text-sm line-clamp-1">
+                  <h3 className="font-semibold text-[#172033] text-xs sm:text-sm leading-snug line-clamp-2">
                     {cat.label}
                   </h3>
-                  <span className="text-[11px] text-slate-500 mt-0.5 block">
-                    {cat.itemCount} Items
-                  </span>
+                  <span className="text-[11px] text-[#64748B] mt-1 block">{itemLabel}</span>
                 </div>
               </button>
             );
@@ -252,68 +413,152 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Catalog & Filter Section */}
-      <section id="catalog-section" className="max-w-7xl mx-auto px-4 sm:px-6">
-        
-        {/* Controls Bar */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <SlidersHorizontal className="w-4 h-4 text-slate-500" />
-            <span className="text-xs font-semibold uppercase text-slate-600">
-              {isLoading ? 'Loading catalog...' : `Showing ${products.length} Products`}
+      {/* Popular Stationery Products */}
+      <section
+        id="catalog-section"
+        className="max-w-7xl mx-auto px-3 sm:px-6"
+        aria-labelledby="products-heading"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+          <div>
+            <span className="text-xs font-semibold text-[#2563EB] uppercase tracking-wider">
+              Live Store Inventory
             </span>
-            {searchQuery && (
-              <span className="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-100">
-                query: "{searchQuery}"
-              </span>
-            )}
-            {activeCategory && (
-              <span className="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-100">
-                category: {activeCategory}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-            <label htmlFor="sort-select" className="text-xs text-slate-500 shrink-0">
-              Sort by:
-            </label>
-            <select
-              id="sort-select"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="text-xs bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 text-slate-700 font-medium cursor-pointer"
+            <h2
+              id="products-heading"
+              className="text-xl sm:text-2xl font-serif font-bold text-[#173B68] mt-1"
             >
-              <option value="featured">Featured First</option>
-              <option value="price-low">Price: Low to High (₹)</option>
-              <option value="price-high">Price: High to Low (₹)</option>
-              <option value="rating">Top Customer Rating</option>
-            </select>
+              Popular Stationery Products
+            </h2>
           </div>
-
         </div>
 
-        {/* Loading Spinner */}
-        {isLoading ? (
-          <div className="min-h-[300px] flex flex-col items-center justify-center gap-3 text-slate-400">
-            <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
-            <span className="text-xs font-medium">Fetching real-time stationery stock from PostgreSQL...</span>
+        {/* Glass Filter & Search Controls Bar */}
+        <div className="glass-panel p-3.5 sm:p-4 mb-6 space-y-3">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <SlidersHorizontal className="w-4 h-4 text-[#173B68] shrink-0" />
+              <span className="text-xs font-semibold uppercase text-[#173B68]">
+                {isLoading ? 'Loading catalog...' : `Showing ${products.length} Products`}
+              </span>
+              {searchQuery && (
+                <span className="text-xs bg-[#EFF6FF] text-[#173B68] px-2.5 py-0.5 rounded-full border border-[#DBEAFE] truncate max-w-full">
+                  query: &ldquo;{searchQuery}&rdquo;
+                </span>
+              )}
+              {activeCategory && (
+                <span className="text-xs bg-[#EFF6FF] text-[#173B68] px-2.5 py-0.5 rounded-full border border-[#DBEAFE] truncate max-w-full">
+                  category: {categories.find((c) => c.id === activeCategory)?.label || activeCategory}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+              <div className="relative group">
+                <Search className="w-3.5 h-3.5 text-[#173B68] group-focus-within:text-[#2563EB] transition-colors absolute left-3 top-2.5 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    const next = new URLSearchParams(searchParams);
+                    if (e.target.value) {
+                      next.set('q', e.target.value);
+                    } else {
+                      next.delete('q');
+                    }
+                    setSearchParams(next);
+                  }}
+                  placeholder="Filter products by name..."
+                  aria-label="Filter products by name"
+                  className="w-full sm:w-52 pl-8 pr-7 py-1.5 text-xs glass-search rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] focus:bg-white text-[#172033] placeholder-[#64748B]"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = new URLSearchParams(searchParams);
+                      next.delete('q');
+                      setSearchParams(next);
+                    }}
+                    className="absolute right-2 top-1.5 text-xs text-[#64748B] hover:text-[#173B68] font-bold cursor-pointer"
+                    aria-label="Clear product filter"
+                  >
+                    &times;
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 justify-between sm:justify-end">
+                <label htmlFor="sort-select" className="text-xs text-[#64748B] shrink-0">
+                  Sort by:
+                </label>
+                <select
+                  id="sort-select"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                  className="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] text-[#172033] font-medium cursor-pointer flex-1 sm:flex-none"
+                >
+                  <option value="featured">Featured First</option>
+                  <option value="price-low">Price: Low to High (₹)</option>
+                  <option value="price-high">Price: High to Low (₹)</option>
+                  <option value="rating">Top Customer Rating</option>
+                </select>
+              </div>
+            </div>
           </div>
+
+          {/* Consistent Category Filter Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-[#E2E8F0] text-xs">
+            <button
+              type="button"
+              onClick={() => setCategoryFilter(null)}
+              className={`px-3.5 py-1.5 rounded-full whitespace-nowrap shrink-0 font-semibold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+                !activeCategory
+                  ? 'bg-[#173B68] text-white shadow-xs'
+                  : 'bg-white text-[#173B68] border border-[#E2E8F0] hover:bg-[#DBEAFE] hover:text-[#173B68]'
+              }`}
+            >
+              All Products
+            </button>
+            {categories.map((cat) => {
+              const active = activeCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategoryFilter(active ? null : cat.id)}
+                  className={`px-3.5 py-1.5 rounded-full whitespace-nowrap shrink-0 font-semibold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+                    active
+                      ? 'bg-[#173B68] text-white shadow-xs'
+                      : 'bg-white text-[#173B68] border border-[#E2E8F0] hover:bg-[#DBEAFE] hover:text-[#173B68]'
+                  }`}
+                >
+                  {cat.label} ({cat.itemCount})
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="min-h-[260px] flex flex-col items-center justify-center gap-3 text-[#64748B]">
+            <Loader2 className="w-8 h-8 animate-spin text-[#173B68]" />
+            <span className="text-xs font-medium">
+              Fetching real-time stationery stock from PostgreSQL...
+            </span>
+          </div>
+        ) : apiError ? (
+          <ErrorState title="Catalog Unavailable" message={apiError} />
         ) : products.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[1360px]:grid-cols-4 gap-4 sm:gap-5">
             {products.map((prod) => (
-              <ProductCard
-                key={prod.id}
-                product={prod}
-                onQuickView={setSelectedProduct}
-              />
+              <ProductCard key={prod.id} product={prod} onQuickView={setSelectedProduct} />
             ))}
           </div>
         ) : (
           <EmptyState
             title="No stationery products found"
-            description={apiError || "We couldn't find any items matching your active search or category filters. Try resetting the filters."}
+            description="We couldn't find any items matching your active search or category filters. Try resetting the filters."
             actionText="View All Products"
             onAction={() => {
               setSearchParams({});
@@ -322,48 +567,160 @@ export const HomePage: React.FC = () => {
         )}
       </section>
 
+      {/* Printing Services, Stamps & Seals, and Binding Services */}
+      {HOMEPAGE_SERVICE_SECTIONS.map((section) => {
+        const Icon = section.icon;
+        const sectionItems = servicesByCategory[section.slug] || [];
+        const previewItems = sectionItems.slice(0, 3);
+
+        return (
+          <section
+            key={section.id}
+            id={section.id}
+            aria-labelledby={`${section.id}-heading`}
+            className="max-w-7xl mx-auto px-3 sm:px-6"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] uppercase tracking-wider">
+                  <Icon className="w-3.5 h-3.5" />
+                  {section.eyebrow}
+                </span>
+                <h2
+                  id={`${section.id}-heading`}
+                  className="text-xl sm:text-2xl font-serif font-bold text-[#173B68] mt-1"
+                >
+                  {section.title}
+                </h2>
+                <p className="text-xs sm:text-sm text-[#64748B] mt-1 max-w-2xl">
+                  {section.subtitle}
+                </p>
+              </div>
+
+              <Link
+                to={`/services?category=${section.slug}`}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:text-[#173B68] shrink-0 self-start sm:self-auto"
+              >
+                <span>View all {sectionItems.length > 0 ? `(${sectionItems.length})` : ''}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            {servicesLoading ? (
+              <div className="bg-white rounded-xl border border-[#E2E8F0] p-8 flex items-center justify-center gap-2 text-xs text-[#64748B]">
+                <Loader2 className="w-4 h-4 animate-spin text-[#173B68]" />
+                <span>Loading {section.title.toLowerCase()}...</span>
+              </div>
+            ) : servicesError ? (
+              <ErrorState title={`${section.title} Unavailable`} message={servicesError} />
+            ) : previewItems.length === 0 ? (
+              <EmptyState
+                title={`No ${section.title} Listed`}
+                description="Check the full services catalog for custom workshop requests."
+                actionText="Explore Services"
+                onAction={() => {}}
+              />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+                {previewItems.map((srv) => (
+                  <article
+                    key={srv.id}
+                    className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 shadow-xs hover:shadow-md hover:border-[#2563EB] transition-all flex flex-col justify-between gap-4"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-[#EFF6FF] text-[#173B68] border-[#DBEAFE]">
+                          <Icon className="w-3 h-3 text-[#2563EB]" />
+                          <span>{section.title}</span>
+                        </span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] bg-slate-100 px-2 py-0.5 rounded">
+                          Custom Quote
+                        </span>
+                      </div>
+
+                      <h3 className="font-bold text-sm sm:text-base text-[#172033] leading-snug">
+                        {srv.name}
+                      </h3>
+                      <p className="mt-1.5 text-xs text-[#64748B] leading-relaxed line-clamp-3">
+                        {srv.description}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-[#64748B] font-medium">
+                        Tailored estimate
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedService(srv)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#173B68] hover:bg-[#122F54] text-white text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer shrink-0 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>Request Quote</span>
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })}
+
       {/* Physical Store & Counter Services Banner */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="bg-gradient-to-r from-slate-900 to-indigo-950 text-white rounded-2xl p-6 sm:p-8 border border-slate-800 shadow-sm flex flex-col lg:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 max-w-xl text-center lg:text-left">
-            <span className="text-xs font-mono uppercase text-indigo-400 font-semibold tracking-wider">
-              Walk-in Store &amp; Institutional Supplies
+      <section className="max-w-7xl mx-auto px-3 sm:px-6">
+        <div className="bg-[#0F294A] text-white rounded-2xl p-5 sm:p-8 border border-[#1E3A63] shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
+          <div className="space-y-2 max-w-xl">
+            <span className="text-xs font-mono uppercase text-[#93C5FD] font-semibold tracking-wider">
+              Serving Medchal since 2020
             </span>
-            <h3 className="text-xl sm:text-2xl font-serif font-bold text-white">
-              Visiting Indiranagar, Bengaluru?
-            </h3>
+            <h2 className="text-xl sm:text-2xl font-serif font-bold text-white">
+              Visit Maa Tarini Stationery &amp; Book House in Medchal
+            </h2>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Drop by for customized thesis spiral binding, bulk notebook indenting for schools, or test writing pens with our nib tuning specialist. Instant UPI QR and GST invoices provided.
+              Drop by for school notebooks, art supplies, spiral binding, lamination, or custom stamps. Instant UPI QR and GST invoices available at the counter.
             </p>
+            <div className="pt-1">
+              <a
+                href="https://share.google/pXV6b5kSFfxvo5ix6"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-start gap-1.5 text-xs text-[#DBEAFE] hover:text-white underline underline-offset-2 transition-colors"
+              >
+                <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#60A5FA]" />
+                <span>
+                  Kandlakoya Road, Medchal, Kandlakoya, Hyderabad, Telangana – 501401, India
+                </span>
+                <ExternalLink className="w-3 h-3 shrink-0 mt-0.5 text-[#60A5FA]" />
+              </a>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/services"
+              className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2"
+            >
+              <Printer className="w-4 h-4" />
+              <span>Browse All 30 Services</span>
+            </Link>
             <Link
               to="/admin/billing"
-              className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition-colors flex items-center gap-2"
+              className="bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl border border-white/20 transition-colors"
             >
-              <Briefcase className="w-4 h-4" /> Try Staff Counter POS
+              Staff Counter POS
             </Link>
-            <a
-              href="#store-info"
-              onClick={(e) => {
-                e.preventDefault();
-                window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
-              }}
-              className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-4 py-2.5 rounded-lg border border-slate-700 transition-colors"
-            >
-              Store Hours &amp; Location
-            </a>
           </div>
         </div>
       </section>
 
-      {/* Quick View Modal */}
-      <QuickViewModal
-        product={selectedProduct}
-        onClose={() => setSelectedProduct(null)}
+      {/* Modals */}
+      <QuickViewModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />
+      <ServiceEnquiryModal
+        service={selectedService}
+        isOpen={!!selectedService}
+        onClose={() => setSelectedService(null)}
       />
-
     </div>
   );
 };

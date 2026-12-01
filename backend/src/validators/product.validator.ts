@@ -65,7 +65,7 @@ export const productQuerySchema = z.object({
     .regex(/^\d+$/)
     .optional()
     .default('20')
-    .transform((val) => Math.min(100, Math.max(1, parseInt(val, 10)))),
+    .transform((val) => Math.min(200, Math.max(1, parseInt(val, 10)))),
   sortBy: z
     .enum(['featured', 'price-low', 'price-high', 'rating', 'name', 'createdAt'])
     .optional()

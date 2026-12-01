@@ -1,4 +1,5 @@
 import express from 'express';
+import path from 'path';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -10,8 +11,12 @@ import apiV1Routes from './routes';
 
 export const app = express();
 
-// Security headers
-app.use(helmet());
+// Security headers with cross-origin asset allowance
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
 
 // Explicit CORS configuration for frontend
 const allowedOrigins = [env.CORS_ORIGIN, 'http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:5174', 'http://127.0.0.1:5174'];
@@ -49,6 +54,9 @@ app.use(csrfProtection);
 
 // Mount API v1 routes
 app.use('/api/v1', apiV1Routes);
+
+// Static uploads directory for enquiry attachments
+app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
 // 404 Fallback for unmapped endpoints
 app.use(notFoundHandler);

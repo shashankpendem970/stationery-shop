@@ -28,7 +28,8 @@ export function formatProductResponse(p: any) {
     sellingPrice: Number(p.sellingPrice),
     costPrice: Number(p.costPrice),
     price: Number(p.sellingPrice), // frontend convenience alias
-    originalPrice: Math.round(Number(p.sellingPrice) * 1.15), // calculated display MRP
+    originalPrice: Number(p.sellingPrice), // exact supplier price with zero markup
+    unit: p.unit || 'Pcs',
     stockQuantity: p.stockQuantity,
     stock: p.stockQuantity, // frontend convenience alias
     lowStockThreshold: p.lowStockThreshold,
@@ -62,12 +63,16 @@ export async function getProducts(req: Request, res: Response, next: NextFunctio
       where.isActive = true;
     }
 
-    // Category filter by ID or slug
+    // Category filter by ID or slug; exclude automated test-supplies from unfiltered active listings
     if (category && category !== 'all') {
       where.OR = [
         { categoryId: category },
         { category: { slug: category } },
       ];
+    } else if (where.isActive === true) {
+      where.category = {
+        slug: { not: 'test-supplies' },
+      };
     }
 
     // Search filter across name, SKU, brand, and description
@@ -85,8 +90,8 @@ export async function getProducts(req: Request, res: Response, next: NextFunctio
       ];
     }
 
-    // Sort order
-    let orderBy: Prisma.ProductOrderByWithRelationInput = { createdAt: 'desc' };
+    // Sort order (default featured puts PE-ITM-001..086 in clean catalog order)
+    let orderBy: Prisma.ProductOrderByWithRelationInput = { sku: 'asc' };
     if (sortBy === 'price-low') {
       orderBy = { sellingPrice: 'asc' };
     } else if (sortBy === 'price-high') {

@@ -1,6 +1,6 @@
 # Maa Tarini Stationery & Book House (Phase 2 Full-Stack Platform)
 
-A responsive, high-performance web application designed for a stationery and office supplies store in Bengaluru, India. This project supports both a public online customer storefront and an internal store management / POS console, backed by a persistent PostgreSQL database and Express REST API.
+A responsive, high-performance web application designed for a stationery and office supplies store in Medchal, Hyderabad, Telangana, India. This project supports both a public online customer storefront and an internal store management / POS console, backed by a persistent PostgreSQL database and Express REST API.
 
 ---
 

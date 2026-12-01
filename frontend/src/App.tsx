@@ -10,15 +10,19 @@ import { AdminLayout } from './components/admin/AdminLayout';
 
 // Customer Storefront Pages
 import { HomePage } from './pages/store/HomePage';
+import { ServicesPage } from './pages/store/ServicesPage';
 import { ProductDetailPage } from './pages/store/ProductDetailPage';
 import { CartPage } from './pages/store/CartPage';
 import { CheckoutPage } from './pages/store/CheckoutPage';
 import { LoginPage } from './pages/store/LoginPage';
 import { RegisterPage } from './pages/store/RegisterPage';
+import { AccountPage } from './pages/store/AccountPage';
+import { OrdersPage } from './pages/store/OrdersPage';
 
 // Admin Pages
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminProductsPage } from './pages/admin/AdminProductsPage';
+import { AdminServicesPage } from './pages/admin/AdminServicesPage';
 import { AdminInventoryPage } from './pages/admin/AdminInventoryPage';
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
 import { AdminBillingPage } from './pages/admin/AdminBillingPage';
@@ -52,11 +56,14 @@ export function App() {
               {/* Customer Storefront Routes */}
               <Route element={<StoreLayout />}>
                 <Route path="/" element={<HomePage />} />
+                <Route path="/services" element={<ServicesPage />} />
                 <Route path="/product/:id" element={<ProductDetailPage />} />
                 <Route path="/cart" element={<CartPage />} />
                 <Route path="/checkout" element={<CheckoutPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
+                <Route path="/account" element={<AccountPage />} />
+                <Route path="/orders" element={<OrdersPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
 
@@ -64,6 +71,7 @@ export function App() {
               <Route path="/admin" element={<AdminLayout />}>
                 <Route index element={<AdminDashboardPage />} />
                 <Route path="products" element={<AdminProductsPage />} />
+                <Route path="services" element={<AdminServicesPage />} />
                 <Route path="inventory" element={<AdminInventoryPage />} />
                 <Route path="orders" element={<AdminOrdersPage />} />
                 <Route path="billing" element={<AdminBillingPage />} />

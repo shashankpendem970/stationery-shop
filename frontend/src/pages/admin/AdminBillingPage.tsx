@@ -446,26 +446,28 @@ export const AdminBillingPage: React.FC = () => {
               </div>
 
               {/* Items Table */}
-              <table className="w-full text-[11px] text-left border-y border-slate-200">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-1">Item</th>
-                    <th className="py-1 text-center">HSN</th>
-                    <th className="py-1 text-center">Qty</th>
-                    <th className="py-1 text-right">Amt (₹)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {activeInvoiceModal.items.map((it, idx) => (
-                    <tr key={idx}>
-                      <td className="py-1 font-medium">{it.name}</td>
-                      <td className="py-1 text-center font-mono">{it.hsn}</td>
-                      <td className="py-1 text-center">{it.quantity}</td>
-                      <td className="py-1 text-right font-mono">₹{it.totalAmount}</td>
+              <div className="overflow-x-auto">
+                <table className="w-full text-[11px] text-left border-y border-slate-200">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500">
+                      <th className="py-1">Item</th>
+                      <th className="py-1 text-center">HSN</th>
+                      <th className="py-1 text-center">Qty</th>
+                      <th className="py-1 text-right">Amt (₹)</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {activeInvoiceModal.items.map((it, idx) => (
+                      <tr key={idx}>
+                        <td className="py-1 font-medium">{it.name}</td>
+                        <td className="py-1 text-center font-mono">{it.hsn}</td>
+                        <td className="py-1 text-center">{it.quantity}</td>
+                        <td className="py-1 text-right font-mono">₹{it.totalAmount}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
               {/* Totals */}
               <div className="text-right space-y-1 text-xs">

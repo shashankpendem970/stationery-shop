@@ -51,17 +51,17 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       >
         {toasts.map((toast) => {
           const icons = {
-            success: <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />,
-            error: <XCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />,
-            warning: <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />,
-            info: <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+            success: <CheckCircle2 className="w-5 h-5 text-[#15803D] shrink-0 mt-0.5" />,
+            error: <XCircle className="w-5 h-5 text-[#DC2626] shrink-0 mt-0.5" />,
+            warning: <AlertTriangle className="w-5 h-5 text-[#2563EB] shrink-0 mt-0.5" />,
+            info: <Info className="w-5 h-5 text-[#2563EB] shrink-0 mt-0.5" />
           };
 
           const borders = {
-            success: 'border-emerald-200 bg-emerald-50/95 text-emerald-950',
-            error: 'border-rose-200 bg-rose-50/95 text-rose-950',
-            warning: 'border-amber-200 bg-amber-50/95 text-amber-950',
-            info: 'border-blue-200 bg-blue-50/95 text-blue-950'
+            success: 'border-[#15803D]/25 bg-white/95 text-[#172033]',
+            error: 'border-[#DC2626]/25 bg-white/95 text-[#172033]',
+            warning: 'border-[#DBEAFE] bg-[#EFF6FF]/95 text-[#173B68]',
+            info: 'border-[#DBEAFE] bg-[#EFF6FF]/95 text-[#173B68]'
           };
 
           return (

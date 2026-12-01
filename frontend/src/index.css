@@ -3,19 +3,114 @@
 @layer base {
   :root {
     --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    --brand-navy: #173B68;
+    --brand-navy-dark: #0F294A;
+    --brand-navy-hover: #122F54;
+    --brand-royal: #2563EB;
+    --brand-light-blue: #DBEAFE;
+    --brand-soft-blue: #EFF6FF;
+    --brand-bg: #F8FAFC;
+    --brand-white: #FFFFFF;
+    --brand-text: #172033;
+    --brand-text-muted: #64748B;
+    --brand-border: #E2E8F0;
+    --brand-success: #15803D;
+    --brand-error: #DC2626;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
+  html,
   body {
     font-family: var(--font-sans);
-    background-color: #f8fafc;
-    color: #1e293b;
+    background-color: var(--brand-bg);
+    color: var(--brand-text);
     margin: 0;
     padding: 0;
+    max-width: 100%;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   * {
     box-sizing: border-box;
+  }
+}
+
+/* Glassmorphism surfaces with solid-background fallbacks */
+.glass-surface {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(226, 232, 240, 0.9);
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow: 0 8px 30px rgba(23, 59, 104, 0.08);
+  border-radius: 16px;
+}
+
+.glass-search {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #CBD5E1;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-surface {
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+  }
+
+  .glass-search {
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+}
+
+/* Hide scrollbars cleanly on horizontal pill strips while keeping scrollability */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle thin scrollbar for side navigation drawer */
+.drawer-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.drawer-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.drawer-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

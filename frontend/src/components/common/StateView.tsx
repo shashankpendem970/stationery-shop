@@ -20,12 +20,14 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`flex flex-col items-center justify-center p-8 text-center bg-white rounded-xl border border-slate-200 shadow-sm ${className}`}>
-      <div className="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mb-4">
+    <div
+      className={`flex flex-col items-center justify-center p-8 text-center bg-white rounded-2xl border border-[#E2E8F0] shadow-xs ${className}`}
+    >
+      <div className="w-14 h-14 bg-[#EFF6FF] text-[#173B68] border border-[#DBEAFE] rounded-full flex items-center justify-center mb-4">
         {icon || <PackageOpen className="w-7 h-7" />}
       </div>
-      <h3 className="text-lg font-semibold text-slate-800 mb-1">{title}</h3>
-      <p className="text-sm text-slate-500 max-w-md mb-6">{description}</p>
+      <h3 className="text-lg font-semibold text-[#172033] mb-1">{title}</h3>
+      <p className="text-sm text-[#64748B] max-w-md mb-6">{description}</p>
       {actionText && onAction && (
         <Button variant="primary" onClick={onAction}>
           {actionText}
@@ -49,14 +51,21 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`flex flex-col items-center justify-center p-8 text-center bg-rose-50/50 rounded-xl border border-rose-200 ${className}`}>
-      <div className="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mb-4">
+    <div
+      className={`flex flex-col items-center justify-center p-8 text-center bg-red-50/60 rounded-2xl border border-red-200 ${className}`}
+    >
+      <div className="w-12 h-12 bg-red-100 text-[#DC2626] rounded-full flex items-center justify-center mb-4">
         <AlertCircle className="w-6 h-6" />
       </div>
-      <h3 className="text-base font-semibold text-rose-900 mb-1">{title}</h3>
-      <p className="text-sm text-rose-600 max-w-md mb-4">{message}</p>
+      <h3 className="text-base font-semibold text-[#172033] mb-1">{title}</h3>
+      <p className="text-sm text-[#DC2626] max-w-md mb-4">{message}</p>
       {onRetry && (
-        <Button variant="outline" size="sm" onClick={onRetry} leftIcon={<RefreshCw className="w-4 h-4" />}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onRetry}
+          leftIcon={<RefreshCw className="w-4 h-4" />}
+        >
           Try Again
         </Button>
       )}
@@ -86,15 +95,18 @@ export const SuccessState: React.FC<SuccessStateProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`flex flex-col items-center justify-center p-8 text-center bg-white rounded-xl border border-slate-200 shadow-sm ${className}`}>
-      <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-4 animate-in zoom-in-75">
+    <div
+      className={`flex flex-col items-center justify-center p-8 text-center bg-white rounded-2xl border border-[#E2E8F0] shadow-xs ${className}`}
+    >
+      <div className="w-16 h-16 bg-emerald-50 text-[#15803D] border border-emerald-200 rounded-full flex items-center justify-center mb-4">
         <CheckCircle className="w-9 h-9" />
       </div>
-      <h2 className="text-2xl font-bold text-slate-800 mb-2">{title}</h2>
-      <p className="text-sm text-slate-600 max-w-md mb-3">{description}</p>
+      <h2 className="text-2xl font-bold text-[#172033] mb-2">{title}</h2>
+      <p className="text-sm text-[#64748B] max-w-md mb-3">{description}</p>
       {referenceNumber && (
-        <div className="inline-block bg-slate-100 px-3.5 py-1.5 rounded-lg border border-slate-200 font-mono text-sm text-slate-800 mb-6">
-          Order Reference: <span className="font-bold text-indigo-700">{referenceNumber}</span>
+        <div className="inline-block bg-[#EFF6FF] px-3.5 py-1.5 rounded-lg border border-[#DBEAFE] font-mono text-sm text-[#172033] mb-6">
+          Order Reference:{' '}
+          <span className="font-bold text-[#173B68]">{referenceNumber}</span>
         </div>
       )}
       <div className="flex flex-wrap items-center justify-center gap-3">

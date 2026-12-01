@@ -21,6 +21,15 @@ enum StockMovementType {
   RETURN
 }
 
+enum ServiceEnquiryStatus {
+  PENDING
+  QUOTED
+  ACCEPTED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
 model Category {
   id          String    @id @default(cuid())
   name        String
@@ -31,6 +40,25 @@ model Category {
   products    Product[]
 
   @@map("categories")
+}
+
+model Supplier {
+  id            String    @id @default(cuid())
+  name          String
+  contactPerson String?
+  email         String?
+  phone         String?
+  gstin         String?
+  city          String?
+  state         String?
+  paymentTerms  String?
+  rating        Decimal   @default(5.0) @db.Decimal(3, 2)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  products      Product[]
+
+  @@map("suppliers")
 }
 
 model Product {
@@ -46,6 +74,8 @@ model Product {
   imageUrl          String?
   isActive          Boolean         @default(true)
   categoryId        String
+  supplierId        String?
+  unit              String          @default("Pcs")
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
@@ -57,20 +87,76 @@ model Product {
   reviewCount       Int             @default(0)
 
   category          Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  supplier          Supplier?       @relation(fields: [supplierId], references: [id], onDelete: SetNull)
   stockMovements    StockMovement[]
   orderItems        OrderItem[]
 
   @@index([categoryId])
+  @@index([supplierId])
   @@index([isActive])
   @@index([sku])
   @@map("products")
+}
+
+model ServiceCategory {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  services    Service[]
+
+  @@map("service_categories")
+}
+
+model Service {
+  id                String             @id @default(cuid())
+  name              String
+  slug              String             @unique
+  description       String
+  serviceCategoryId String
+  imageUrl          String?
+  isActive          Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  serviceCategory   ServiceCategory    @relation(fields: [serviceCategoryId], references: [id], onDelete: Restrict)
+  enquiries         ServiceEnquiry[]
+
+  @@index([serviceCategoryId])
+  @@index([isActive])
+  @@map("services")
+}
+
+model ServiceEnquiry {
+  id            String               @id @default(cuid())
+  enquiryNumber String               @unique
+  serviceId     String
+  customerName  String
+  customerEmail String
+  customerPhone String
+  quantity      Int                  @default(1)
+  requirements  String
+  attachmentUrl String?
+  quotedPrice   Decimal?             @db.Decimal(10, 2)
+  status        ServiceEnquiryStatus @default(PENDING)
+  adminNotes    String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  service       Service              @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@index([serviceId])
+  @@index([status])
+  @@map("service_enquiries")
 }
 
 model User {
   id             String          @id @default(cuid())
   name           String
   email          String          @unique
-  passwordHash   String
+  passwordHash   String?
   role           Role            @default(CUSTOMER)
   isActive       Boolean         @default(true)
   createdAt      DateTime        @default(now())
@@ -159,4 +245,43 @@ model StockMovement {
   @@index([productId])
   @@index([createdByUserId])
   @@map("stock_movements")
+}
+
+model Shop {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  addressLine  String
+  area         String?
+  city         String
+  state        String
+  pincode      String
+  latitude     Float?
+  longitude    Float?
+  phone        String?
+  openingHours String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([city])
+  @@index([pincode])
+  @@index([isActive])
+  @@map("shops")
+}
+
+model EmailOtpChallenge {
+  id                         String    @id @default(cuid())
+  email                      String
+  otpHash                    String
+  expiresAt                  DateTime
+  attempts                   Int       @default(0)
+  consumedAt                 DateTime?
+  registrationTokenHash      String?
+  registrationTokenExpiresAt DateTime?
+  createdAt                  DateTime  @default(now())
+
+  @@index([email, createdAt])
+  @@index([expiresAt])
+  @@map("email_otp_challenges")
 }

@@ -1,15 +1,16 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Package, 
+  Briefcase,
   Boxes, 
   ShoppingCart, 
   Receipt, 
   Truck, 
   BarChart3, 
   ArrowLeft,
-  ShieldAlert,
+  ShieldCheck,
   X
 } from 'lucide-react';
 
@@ -19,9 +20,24 @@ interface AdminSidebarProps {
 }
 
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
   const navItems = [
     { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-    { to: '/admin/products', label: 'Products Master', icon: Package },
+    { to: '/admin/products', label: 'Product Management', icon: Package },
+    { to: '/admin/services', label: 'Service Management', icon: Briefcase, badge: '30' },
     { to: '/admin/inventory', label: 'Stock & Inventory', icon: Boxes, badge: '2 Low' },
     { to: '/admin/orders', label: 'Customer Orders', icon: ShoppingCart, badge: '3' },
     { to: '/admin/billing', label: 'POS & Billing', icon: Receipt },
@@ -41,7 +57,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-slate-900 text-slate-300 flex flex-col border-r border-slate-800 transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 max-w-[85vw] bg-slate-900 text-slate-300 flex flex-col border-r border-slate-800 transition-transform duration-200 lg:static lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -75,11 +91,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
         </div>
 
         {/* Environment Notice in Sidebar */}
-        <div className="mx-4 my-3 p-2.5 rounded-lg bg-indigo-950/60 border border-indigo-800/50 flex items-start gap-2">
-          <ShieldAlert className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+        <div className="mx-4 my-3 p-2.5 rounded-lg bg-emerald-950/60 border border-emerald-800/50 flex items-start gap-2">
+          <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
           <div className="text-[11px] text-slate-300 leading-tight">
-            <span className="font-semibold text-white">In-Memory Mock ERP</span>
-            <p className="text-slate-400 mt-0.5">Simulated POS &amp; Shop Backend for Phase 1.</p>
+            <span className="font-semibold text-white">Live PostgreSQL ERP</span>
+            <p className="text-emerald-400 mt-0.5">86 Products &bull; 30 Services &bull; Active DB</p>
           </div>
         </div>
 

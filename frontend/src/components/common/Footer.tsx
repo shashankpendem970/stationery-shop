@@ -1,48 +1,61 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Phone, Clock, ShieldCheck } from 'lucide-react';
+import { MapPin, Phone, Clock, ShieldCheck, Printer, Stamp, BookMarked, ExternalLink } from 'lucide-react';
 import { CATEGORIES_LIST } from '../../data/mockData';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-slate-900 text-slate-300 pt-12 pb-8 border-t border-slate-800">
+    <footer className="bg-[#0F294A] text-slate-300 pt-10 sm:pt-12 pb-8 border-t border-[#1E3A63]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-slate-800">
-          
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-[#1E3A63]">
           {/* Shop Information */}
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl overflow-hidden shadow-md border border-slate-700/80 bg-amber-50 shrink-0">
+              <div className="w-11 h-11 rounded-xl overflow-hidden shadow-md border border-white/20 bg-white shrink-0 p-0.5">
                 <img
                   src="/images/maa-tarini-logo.png"
-                  alt="Maa Tarini Xerox and Stationery"
+                  alt="Maa Tarini Stationery & Book House"
                   className="w-full h-full object-contain"
                   loading="lazy"
                 />
               </div>
-              <div>
-                <span className="font-serif text-2xl font-bold tracking-tight text-white block">
+              <div className="min-w-0">
+                <span className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-white block">
                   Maa Tarini
                 </span>
-                <span className="text-[10px] text-amber-300/90 font-mono tracking-wider uppercase">
-                  Xerox &amp; Stationery
+                <span className="text-[10px] text-[#DBEAFE] font-mono tracking-wider uppercase">
+                  Stationery &amp; Book House
                 </span>
               </div>
             </div>
-            <p className="text-sm text-slate-400 leading-relaxed">
-              Your neighborhood stationery and art supplies emporium in Bengaluru. Serving students, artists, architects, and corporate offices with authentic writing instruments and paper craft since 1998.
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Your trusted neighbourhood stationery and book shop in Medchal. For the past 6 years, we&apos;ve been providing quality stationery, school supplies, art materials, and office essentials for students, families, and professionals.
             </p>
-            <div className="pt-2 text-xs space-y-2 text-slate-400">
+            <p className="text-xs font-semibold text-[#DBEAFE] tracking-wide">
+              Serving Medchal since 2020
+            </p>
+            <div className="pt-1 text-xs space-y-2.5 text-slate-300">
               <div className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
-                <span>#42, 100 Feet Road, HAL 2nd Stage, Indiranagar, Bengaluru, KA - 560038</span>
+                <MapPin className="w-4 h-4 text-[#60A5FA] shrink-0 mt-0.5" />
+                <a
+                  href="https://share.google/pXV6b5kSFfxvo5ix6"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-slate-200 hover:text-[#DBEAFE] transition-colors underline decoration-slate-500 underline-offset-2 leading-relaxed inline-flex flex-wrap items-center gap-1"
+                  aria-label="Open Maa Tarini Stationery & Book House location in Google Maps"
+                >
+                  <span>
+                    Kandlakoya Road, Medchal, Kandlakoya, Hyderabad, Telangana – 501401, India
+                  </span>
+                  <ExternalLink className="w-3 h-3 text-[#60A5FA] shrink-0 inline" />
+                </a>
               </div>
               <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-indigo-400 shrink-0" />
+                <Phone className="w-4 h-4 text-[#60A5FA] shrink-0" />
                 <span>+91 80 2521 8899 / +91 98450 12345</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-indigo-400 shrink-0" />
+              <div className="flex items-start gap-2">
+                <Clock className="w-4 h-4 text-[#60A5FA] shrink-0 mt-0.5" />
                 <span>Mon – Sat: 9:00 AM – 9:30 PM | Sun: 10:00 AM – 7:00 PM</span>
               </div>
             </div>
@@ -51,14 +64,14 @@ export const Footer: React.FC = () => {
           {/* Product Categories */}
           <div>
             <h4 className="text-white font-semibold text-sm uppercase tracking-wider mb-4">
-              Explore Categories
+              Shop by Category
             </h4>
-            <ul className="space-y-2 text-sm">
-              {CATEGORIES_LIST.map((cat) => (
+            <ul className="space-y-2 text-xs sm:text-sm">
+              {CATEGORIES_LIST.slice(0, 6).map((cat) => (
                 <li key={cat.id}>
                   <Link
                     to={`/?category=${cat.id}`}
-                    className="hover:text-indigo-400 transition-colors inline-block"
+                    className="text-slate-300 hover:text-[#93C5FD] transition-colors inline-block py-0.5"
                   >
                     {cat.label}
                   </Link>
@@ -67,76 +80,102 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* Customer & Store Care */}
+          {/* Commercial Workshop Services */}
           <div>
             <h4 className="text-white font-semibold text-sm uppercase tracking-wider mb-4">
-              Store Services
+              Workshop Services
             </h4>
-            <ul className="space-y-2 text-sm">
+            <ul className="space-y-2.5 text-xs sm:text-sm">
               <li>
-                <span className="text-slate-400 hover:text-white transition-colors cursor-pointer">
-                  Student &amp; College Bulk Discounts
-                </span>
+                <Link
+                  to="/services?category=printing-services"
+                  className="inline-flex items-center gap-2 text-slate-300 hover:text-[#93C5FD] transition-colors"
+                >
+                  <Printer className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" />
+                  <span>Digital &amp; Colour Printing</span>
+                </Link>
               </li>
               <li>
-                <span className="text-slate-400 hover:text-white transition-colors cursor-pointer">
-                  Corporate Office Stationery Supplies
-                </span>
+                <Link
+                  to="/services?category=stamps-seals"
+                  className="inline-flex items-center gap-2 text-slate-300 hover:text-[#93C5FD] transition-colors"
+                >
+                  <Stamp className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" />
+                  <span>Custom Stamps &amp; Seals</span>
+                </Link>
               </li>
               <li>
-                <span className="text-slate-400 hover:text-white transition-colors cursor-pointer">
-                  Spiral Binding &amp; Lamination Services
-                </span>
+                <Link
+                  to="/services?category=binding-services"
+                  className="inline-flex items-center gap-2 text-slate-300 hover:text-[#93C5FD] transition-colors"
+                >
+                  <BookMarked className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" />
+                  <span>Thesis &amp; Spiral Binding</span>
+                </Link>
               </li>
               <li>
-                <span className="text-slate-400 hover:text-white transition-colors cursor-pointer">
-                  Fine Pen Nib Tuning &amp; Refills
-                </span>
-              </li>
-              <li>
-                <Link to="/admin" className="text-indigo-400 hover:text-indigo-300 font-medium">
-                  Staff POS &amp; Admin Dashboard
+                <Link
+                  to="/admin"
+                  className="text-[#93C5FD] hover:text-[#DBEAFE] font-medium inline-block pt-1"
+                >
+                  Staff POS &amp; Admin Console &rarr;
                 </Link>
               </li>
             </ul>
 
-            <div className="mt-6 pt-4 border-t border-slate-800">
+            <div className="mt-6 pt-4 border-t border-[#1E3A63]">
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
                 Accepted In-Store &amp; Online
               </p>
               <div className="flex flex-wrap gap-1.5 text-[11px] font-mono">
-                <span className="bg-slate-800 px-2 py-0.5 rounded text-emerald-400 border border-slate-700">UPI / QR</span>
-                <span className="bg-slate-800 px-2 py-0.5 rounded text-indigo-400 border border-slate-700">Google Pay</span>
-                <span className="bg-slate-800 px-2 py-0.5 rounded text-purple-400 border border-slate-700">PhonePe</span>
-                <span className="bg-slate-800 px-2 py-0.5 rounded text-amber-400 border border-slate-700">Cash on Counter</span>
+                <span className="bg-white/10 px-2 py-0.5 rounded text-[#DBEAFE] border border-white/15">
+                  UPI / QR
+                </span>
+                <span className="bg-white/10 px-2 py-0.5 rounded text-[#DBEAFE] border border-white/15">
+                  Google Pay
+                </span>
+                <span className="bg-white/10 px-2 py-0.5 rounded text-[#DBEAFE] border border-white/15">
+                  PhonePe
+                </span>
+                <span className="bg-white/10 px-2 py-0.5 rounded text-[#DBEAFE] border border-white/15">
+                  Cash on Counter
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Architecture & Phase 1 Scope Notice */}
-          <div className="bg-slate-800/60 p-4 rounded-xl border border-slate-700/60 space-y-3">
-            <div className="flex items-center gap-2 text-indigo-400 font-semibold text-xs uppercase tracking-wider">
-              <ShieldCheck className="w-4 h-4" />
-              Phase 1 Engineering Status
+          {/* Store Promise & Customer Care */}
+          <div className="bg-white/6 p-4 rounded-2xl border border-white/15 space-y-3 backdrop-blur-sm">
+            <div className="flex items-center gap-2 text-[#DBEAFE] font-semibold text-xs uppercase tracking-wider">
+              <ShieldCheck className="w-4 h-4 text-[#60A5FA] shrink-0" />
+              <span>Maa Tarini Assurance</span>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              This prototype reflects Phase 1 frontend requirements with strict TypeScript, responsive layouts, simulated Indian rupee cart calculations, and separated storefront &amp; admin routes.
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Every notebook, pen, and art supply is checked for genuine brand authenticity with transparent GST billing and zero hidden markup.
             </p>
-            <div className="text-[11px] text-slate-400 bg-slate-900/60 p-2.5 rounded border border-slate-800">
-              <strong>Future Phase 2:</strong> PostgreSQL database, Prisma ORM, Node/Express API, and live payment gateway hooks.
+            <div className="text-[11px] text-slate-200 bg-[#0B1F3A]/80 p-3 rounded-xl border border-white/10 space-y-1.5">
+              <p className="font-semibold text-white">Quick Customer Links</p>
+              <div className="flex flex-wrap gap-x-3 gap-y-1">
+                <Link to="/cart" className="text-[#93C5FD] hover:text-white hover:underline">
+                  Shopping Cart
+                </Link>
+                <Link to="/services" className="text-[#93C5FD] hover:text-white hover:underline">
+                  Request Quote
+                </Link>
+                <Link to="/login" className="text-[#93C5FD] hover:text-white hover:underline">
+                  Sign In
+                </Link>
+              </div>
             </div>
           </div>
-
         </div>
 
         {/* Bottom Credits & Copyright */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400 text-center sm:text-left">
           <p>
-            &copy; 2026 Maa Tarini Stationery &amp; Office Supplies. Built for Indian retail &amp; online commerce.
+            &copy; 2026 Maa Tarini Stationery &amp; Book House. Serving Medchal since 2020.
           </p>
-          <p className="flex items-center gap-1">
-            Crafted with React, TypeScript &amp; Tailwind CSS
-          </p>
+          <p>Kandlakoya Road, Medchal, Hyderabad, Telangana – 501401</p>
         </div>
       </div>
     </footer>

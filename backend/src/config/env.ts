@@ -13,6 +13,20 @@ const envSchema = z.object({
   ADMIN_EMAIL: z.string().email().default('admin@lekhanistationery.in'),
   ADMIN_PASSWORD: z.string().min(8).default('AdminStationery@2026'),
   ADMIN_NAME: z.string().default('Gopal Krishna (Store Admin)'),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z
+    .string()
+    .optional()
+    .transform((val) => (val ? parseInt(val, 10) : 587)),
+  SMTP_SECURE: z
+    .string()
+    .optional()
+    .transform((val) => val === 'true'),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  EMAIL_FROM: z
+    .string()
+    .default('Maa Tarini Stationery <no-reply@maatarinistationery.in>'),
 });
 
 const parsed = envSchema.safeParse(process.env);
