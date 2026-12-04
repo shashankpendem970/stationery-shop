@@ -19,7 +19,7 @@ import type { Product, Service } from '../../types';
 import { ProductCard } from '../../components/store/ProductCard';
 import { QuickViewModal } from '../../components/store/QuickViewModal';
 import { ServiceEnquiryModal } from '../../components/store/ServiceEnquiryModal';
-import { BrandLogo } from '../../components/common/BrandLogo';
+import { AssistedServicesSection } from '../../components/store/AssistedServicesSection';
 import { EmptyState, ErrorState } from '../../components/common/StateView';
 import {
   productsApi,
@@ -72,34 +72,6 @@ const HOMEPAGE_SERVICE_SECTIONS: ServiceSectionConfig[] = [
     icon: BookMarked,
   },
 ];
-
-const MandalaCornerPattern: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <svg
-    aria-hidden="true"
-    viewBox="0 0 220 220"
-    fill="none"
-    className={`pointer-events-none select-none ${className}`}
-  >
-    <circle cx="110" cy="110" r="102" stroke="#F4B942" strokeWidth="1" strokeDasharray="4 6" />
-    <circle cx="110" cy="110" r="82" stroke="#FFFFFF" strokeWidth="0.9" strokeOpacity="0.6" />
-    <circle cx="110" cy="110" r="62" stroke="#F4B942" strokeWidth="1" strokeDasharray="2 4" />
-    <circle cx="110" cy="110" r="40" stroke="#FFFFFF" strokeWidth="0.8" strokeOpacity="0.5" />
-    {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
-      <g key={deg} transform={`rotate(${deg} 110 110)`}>
-        <ellipse
-          cx="110"
-          cy="34"
-          rx="9"
-          ry="20"
-          stroke="#F4B942"
-          strokeWidth="0.9"
-          strokeOpacity="0.7"
-        />
-        <circle cx="110" cy="14" r="2.2" fill="#F4B942" fillOpacity="0.7" />
-      </g>
-    ))}
-  </svg>
-);
 
 export const HomePage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -260,65 +232,69 @@ export const HomePage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 sm:space-y-10 pb-12">
-      {/* Devotional Navy & Saffron Hero Banner */}
-      <section aria-labelledby="hero-heading" className="max-w-[1280px] mx-auto px-3 sm:px-6 pt-4 sm:pt-6">
-        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#061D40] via-[#082B59] to-[#0D4380] text-white border border-white/15 shadow-[0_18px_50px_rgba(6,29,64,0.28)] px-5 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10">
-          {/* Subtle Mandala Corner Patterns */}
-          <MandalaCornerPattern className="absolute -top-16 -left-16 w-44 h-44 sm:w-56 sm:h-56 opacity-20" />
-          <MandalaCornerPattern className="absolute -bottom-20 -right-16 w-52 h-52 sm:w-64 sm:h-64 opacity-20" />
-
-          {/* Warm Saffron & Orange Aura Behind Goddess Artwork */}
+    <div className="space-y-5 sm:space-y-7 md:space-y-9 pb-12">
+      {/* Devotional Navy, Temple & Gold Hero Banner */}
+      <section aria-labelledby="hero-heading" className="max-w-[1280px] mx-auto px-3 sm:px-6 pt-2.5 sm:pt-5 lg:pt-6">
+        <div
+          style={{
+            backgroundImage: "url('/images/maa-tarini-hero-bg.jpg')",
+            backgroundSize: 'cover',
+          }}
+          className="relative overflow-hidden rounded-[16px] bg-[#082B59] bg-center bg-no-repeat text-white border border-[#F4B942]/30 shadow-[0_14px_40px_rgba(6,29,64,0.24)] px-3.5 py-4 sm:px-6 sm:py-5 md:px-8 md:py-7 lg:px-10 lg:py-6 min-h-[195px] sm:min-h-[230px] md:min-h-[360px] lg:min-h-[400px] flex items-center"
+        >
+          {/* Subtle text-side gradient only for crisp text legibility without obscuring the temple artwork */}
           <div
             aria-hidden="true"
-            className="absolute right-[-10%] sm:right-[2%] lg:right-[6%] top-1/2 -translate-y-1/2 w-[320px] h-[320px] sm:w-[420px] sm:h-[420px] rounded-full pointer-events-none"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(255,140,36,0.48) 0%, rgba(244,185,66,0.26) 40%, rgba(8,43,89,0) 72%)',
-            }}
+            className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(6,29,64,0.42)_0%,rgba(6,29,64,0.16)_46%,transparent_66%)]"
           />
 
-          <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-center">
-            {/* Left Side: Welcome Copy, 3 Feature Pills, Shop Now CTA */}
-            <div className="md:col-span-7 lg:col-span-7 space-y-4 sm:space-y-5 text-center md:text-left">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#F4B942]/45 text-[#F4B942] text-[11px] font-bold uppercase tracking-[0.2em]">
+          <div className="relative z-10 w-full flex flex-row items-center gap-2 sm:gap-4 md:gap-6 lg:gap-8">
+            {/* Left Side (49% on mobile, 55% on tablet/desktop): Welcome Copy, Heading, Description, Shop Now CTA */}
+            <div className="w-[49%] sm:w-[48%] md:w-[55%] min-w-0 space-y-1.5 sm:space-y-2.5 md:space-y-4 text-left">
+              <div className="inline-flex items-center gap-1.5 md:px-3 md:py-1 md:rounded-full md:bg-[#061D40]/75 md:border md:border-[#F4B942]/55 text-[#F4B942] text-[9px] sm:text-[10px] md:text-[11px] font-bold uppercase tracking-[0.14em] md:tracking-[0.2em]">
+                <span className="h-px w-3.5 md:hidden bg-[#F4B942]/65 shrink-0" />
                 <span>WELCOME TO</span>
+                <span className="h-px w-3.5 md:hidden bg-[#F4B942]/65 shrink-0" />
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-0.5 md:space-y-1">
                 <h1
                   id="hero-heading"
-                  className="font-serif text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-tight text-white leading-[1.12]"
+                  className="font-serif text-[21px] min-[390px]:text-[23px] min-[430px]:text-[25px] sm:text-3xl md:text-4xl lg:text-[40px] xl:text-[44px] font-bold tracking-tight text-white leading-[1.08] drop-shadow-[0_2px_10px_rgba(6,29,64,0.55)]"
                 >
                   Maa Tarini
-                  <span className="block text-xl sm:text-2xl lg:text-[28px] font-semibold text-white/95 mt-1">
+                  <span className="block text-[13px] min-[390px]:text-[14px] min-[430px]:text-[15px] sm:text-lg md:text-2xl lg:text-[24px] xl:text-[28px] font-semibold text-white/95 mt-0.5 md:mt-1 leading-[1.15]">
                     Stationery &amp; Book House
                   </span>
                 </h1>
+                <span
+                  aria-hidden="true"
+                  className="hidden md:block w-16 h-[2px] bg-gradient-to-r from-[#F4B942] via-[#F4B942]/80 to-transparent rounded-full mt-2.5"
+                />
               </div>
 
-              <p className="text-white/85 text-xs sm:text-sm lg:text-base max-w-xl mx-auto md:mx-0 leading-relaxed">
+              <p className="text-white/90 text-[10.5px] min-[390px]:text-[11px] min-[430px]:text-[11.5px] sm:text-xs md:text-sm lg:text-[15px] max-w-xl leading-[1.35] md:leading-relaxed drop-shadow-[0_1px_6px_rgba(6,29,64,0.55)]">
                 Your trusted destination for stationery, books and printing services in Medchal.
               </p>
 
-              {/* Three Glassmorphic Feature Indicators */}
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 pt-1">
-                <span className="glass-hero-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-white">
+              {/* Three Trust Indicators (Tablet & Desktop) */}
+              <div className="hidden md:flex flex-wrap items-center justify-start gap-2.5 pt-0.5">
+                <span className="glass-hero-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-white border-[#F4B942]/35">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#F4B942] shrink-0" />
                   <span>Trusted Shop</span>
                 </span>
-                <span className="glass-hero-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-white">
+                <span className="glass-hero-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-white border-[#F4B942]/35">
                   <Layers className="w-3.5 h-3.5 text-[#F4B942] shrink-0" />
                   <span>Wide Range</span>
                 </span>
-                <span className="glass-hero-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-white">
+                <span className="glass-hero-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-white border-[#F4B942]/35">
                   <Sparkles className="w-3.5 h-3.5 text-[#F4B942] shrink-0" />
                   <span>Great Service</span>
                 </span>
               </div>
 
-              {/* White Rounded Shop Now CTA */}
-              <div className="pt-1 flex flex-wrap items-center justify-center md:justify-start gap-3">
+              {/* White Rounded Shop Now CTA with Navy Arrow */}
+              <div className="pt-1 flex items-center justify-start">
                 <button
                   type="button"
                   onClick={() => {
@@ -326,21 +302,22 @@ export const HomePage: React.FC = () => {
                       behavior: 'smooth',
                     });
                   }}
-                  className="inline-flex items-center justify-center gap-2 bg-white hover:bg-[#F5F7FB] text-[#082B59] font-bold text-xs sm:text-sm px-6 py-3 rounded-full shadow-lg transition-all active:scale-[0.98] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#F4B942] focus:ring-offset-2 focus:ring-offset-[#082B59]"
+                  className="inline-flex items-center justify-center gap-1.5 md:gap-2 bg-white hover:bg-[#F5F7FB] text-[#082B59] font-bold text-[11px] sm:text-xs md:text-sm px-3.5 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-3 rounded-full shadow-lg transition-all active:scale-[0.98] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#F4B942] focus:ring-offset-2 focus:ring-offset-[#082B59]"
                 >
                   <span>Shop Now</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#082B59]" />
                 </button>
               </div>
             </div>
 
-            {/* Right Side: Official Maa Tarini Goddess Artwork */}
-            <div className="md:col-span-5 lg:col-span-5 flex items-center justify-center">
-              <div className="relative flex items-center justify-center py-1">
-                <BrandLogo
-                  heightClassName="h-48 sm:h-60 md:h-64 lg:h-[300px]"
-                  tone="dark"
-                  className="drop-shadow-[0_10px_28px_rgba(255,150,45,0.42)]"
+            {/* Right Side (51% on mobile, 45% on tablet/desktop): Maa Tarini Goddess Artwork over glowing golden area */}
+            <div className="w-[51%] sm:w-[52%] md:w-[45%] flex items-center justify-center">
+              <div className="relative flex items-center justify-center w-full">
+                <img
+                  src="/images/maa-tarini-hero.png"
+                  alt="Maa Tarini Goddess sacred artwork with crown, horses, and flower decorations"
+                  loading="eager"
+                  className="relative z-10 block w-auto h-auto max-w-full max-h-[168px] min-[390px]:max-h-[182px] min-[430px]:max-h-[200px] sm:max-h-[225px] md:max-h-[310px] lg:max-h-[352px] object-contain object-center select-none drop-shadow-[0_0_24px_rgba(244,185,66,0.45)]"
                 />
               </div>
             </div>
@@ -354,7 +331,7 @@ export const HomePage: React.FC = () => {
         aria-labelledby="categories-heading"
         className="max-w-[1280px] mx-auto px-3 sm:px-6"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div className="sr-only md:not-sr-only md:flex flex-wrap items-center justify-between gap-2 mb-4">
           <h2
             id="categories-heading"
             className="text-lg sm:text-xl font-serif font-bold text-[#082B59]"
@@ -372,7 +349,7 @@ export const HomePage: React.FC = () => {
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+        <div className="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 lg:gap-4">
           {STOREFRONT_CATEGORY_GROUPS.map((group) => {
             const Icon = group.icon;
             const isSelected = resolvedCategory.groupId === group.id;
@@ -382,23 +359,23 @@ export const HomePage: React.FC = () => {
                 key={group.id}
                 type="button"
                 onClick={() => setCategoryFilter(isSelected ? null : group.id)}
-                className={`glass-card rounded-2xl p-3.5 sm:p-4 text-left flex flex-col justify-between gap-3 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0D4380] ${
+                className={`bg-white border border-[#E2E8F0] shadow-[0_2px_10px_rgba(8,43,89,0.05)] rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 md:p-4 text-center md:text-left flex flex-col items-center md:items-start justify-center md:justify-between gap-2 md:gap-3 h-full min-h-[86px] sm:min-h-[100px] md:min-h-0 cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-[#0D4380] ${
                   isSelected
                     ? '!bg-[#082B59] !text-white !border-[#F4B942] ring-2 ring-[#F4B942]/50 shadow-md'
                     : 'hover:border-[#0D4380]/50 hover:-translate-y-0.5'
                 }`}
               >
                 <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
+                  className={`w-9 h-9 md:w-10 md:h-10 rounded-xl flex items-center justify-center transition-colors shrink-0 ${
                     isSelected ? 'bg-white/15 text-[#F4B942]' : 'bg-[#082B59]/[0.07] text-[#082B59]'
                   }`}
                 >
-                  <Icon className="w-5 h-5" />
+                  <Icon className="w-4 h-4 md:w-5 md:h-5" />
                 </div>
 
-                <div className="min-w-0">
+                <div className="min-w-0 w-full">
                   <h3
-                    className={`font-semibold text-xs sm:text-[13px] leading-snug line-clamp-2 ${
+                    className={`font-semibold text-[11px] sm:text-xs md:text-[13px] leading-tight md:leading-snug line-clamp-2 ${
                       isSelected ? 'text-white' : 'text-[#142B4D]'
                     }`}
                   >
@@ -406,7 +383,7 @@ export const HomePage: React.FC = () => {
                   </h3>
                   {count > 0 && (
                     <span
-                      className={`text-[11px] mt-1 block ${
+                      className={`hidden md:block text-[11px] mt-1 ${
                         isSelected ? 'text-[#F4B942]' : 'text-[#5B6E8C]'
                       }`}
                     >
@@ -420,14 +397,14 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Popular Products (6 Cards in 1 Row on Desktop) */}
+      {/* Popular Products (6 Cards in 1 Row on Desktop, 2-Column on Mobile) */}
       <section
         id="popular-products-section"
         aria-labelledby="popular-products-heading"
         className="max-w-[1280px] mx-auto px-3 sm:px-6"
       >
-        <div className="flex items-center justify-between gap-3 mb-4">
-          <div>
+        <div className="flex items-center justify-between gap-3 mb-3 sm:mb-4">
+          <div className="border-l-[3px] border-[#082B59] pl-2.5 md:border-l-0 md:pl-0">
             <h2
               id="popular-products-heading"
               className="text-lg sm:text-2xl font-serif font-bold text-[#082B59]"
@@ -446,9 +423,10 @@ export const HomePage: React.FC = () => {
               setSearchParams(next);
               document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-[#082B59] text-[#082B59] hover:text-white border border-[#DFE6F0] hover:border-[#082B59] text-xs font-semibold shadow-xs transition-colors shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white hover:bg-[#082B59] text-[#082B59] hover:text-white border border-[#DFE6F0] hover:border-[#082B59] text-xs font-semibold shadow-xs transition-colors shrink-0 cursor-pointer"
           >
-            <span>View All Products</span>
+            <span className="sm:hidden">View All</span>
+            <span className="hidden sm:inline">View All Products</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -461,7 +439,7 @@ export const HomePage: React.FC = () => {
         ) : apiError ? (
           <ErrorState title="Catalog Unavailable" message={apiError} />
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-4">
             {popularProducts.map((prod) => (
               <ProductCard
                 key={prod.id}
@@ -731,6 +709,9 @@ export const HomePage: React.FC = () => {
           </section>
         );
       })}
+
+      {/* Government & Online Assistance Services (Assisted Counter Support) */}
+      <AssistedServicesSection id="assisted-services" />
 
       {/* Physical Store & Counter Services Banner */}
       <section className="max-w-[1280px] mx-auto px-3 sm:px-6">

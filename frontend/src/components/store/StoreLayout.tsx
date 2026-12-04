@@ -19,7 +19,7 @@ export const StoreLayout: React.FC = () => {
       />
 
       {/* Main Content Shell (offset 210px on lg+ so fixed sidebar never overlaps) */}
-      <div className="lg:pl-[210px] min-w-0 flex flex-col min-h-screen pb-16 md:pb-0">
+      <div className="lg:pl-[210px] min-w-0 flex flex-col min-h-screen pb-20 md:pb-0">
         <MockBanner />
         <Navbar
           onOpenMobileMenu={() => setMobileMenuOpen(true)}

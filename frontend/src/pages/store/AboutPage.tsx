@@ -11,6 +11,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { BrandLogo } from '../../components/common/BrandLogo';
+import { SHOP_CONTACT } from '../../data/assistedServices';
 
 export const AboutPage: React.FC = () => {
   return (
@@ -77,7 +78,7 @@ export const AboutPage: React.FC = () => {
           </p>
           <p className="text-xs text-[#142B4D] flex items-center gap-1.5 pt-0.5">
             <Clock className="w-3.5 h-3.5 text-[#0D4380]" />
-            <span>Mon – Sat: 9:00 AM – 9:30 PM | Sun: 10:00 AM – 7:00 PM</span>
+            <span>{SHOP_CONTACT.openingHours}</span>
           </p>
         </div>
 

@@ -81,7 +81,7 @@ const PRINTING_AND_DOCUMENT_SERVICES: PricingItem[] = [
   {
     id: 'a3-prints',
     name: 'A3 size prints',
-    rate: '5× A4 rate',
+    rate: '₹10 INR / page',
     icon: Maximize2,
     serviceSlug: 'digital-colour-printing',
   },

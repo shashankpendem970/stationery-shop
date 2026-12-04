@@ -12,6 +12,7 @@ import {
   PhoneCall,
   Layers,
   IndianRupee,
+  Landmark,
 } from 'lucide-react';
 import type { ApiCategory } from '../api/client';
 
@@ -109,6 +110,7 @@ export const SIDEBAR_PRIMARY_LINKS: SidebarNavEntry[] = [
   { label: 'Office Supplies', to: '/?category=office-supplies-tools', icon: Briefcase },
   { label: 'Files & Accessories', to: '/?category=files-id-products-accessories', icon: FolderOpen },
   { label: 'Our Services', to: '/services', icon: Printer },
+  { label: 'Online Assistance', to: '/services#assisted-services', icon: Landmark },
   { label: 'Pricing', to: '/pricing', icon: IndianRupee },
   { label: 'About Us', to: '/about', icon: Info },
   { label: 'Contact Us', to: '/contact', icon: PhoneCall },

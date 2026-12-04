@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Phone, Clock, ShieldCheck, Printer, Stamp, BookMarked, ExternalLink } from 'lucide-react';
 import { STOREFRONT_CATEGORY_GROUPS } from '../../data/storefrontNavigation';
+import { SHOP_CONTACT } from '../../data/assistedServices';
 import { BrandLogo } from './BrandLogo';
 
 export const Footer: React.FC = () => {
@@ -50,11 +51,20 @@ export const Footer: React.FC = () => {
               </div>
               <div className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-[#60A5FA] shrink-0" />
-                <span>+91 80 2521 8899 / +91 98450 12345</span>
+                <span>
+                  Call us:{' '}
+                  <a
+                    href={SHOP_CONTACT.callHref}
+                    aria-label={`Call Maa Tarini Stationery & Book House at ${SHOP_CONTACT.phoneDisplay}`}
+                    className="text-slate-100 hover:text-[#DBEAFE] font-semibold underline decoration-slate-500 underline-offset-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA] rounded"
+                  >
+                    {SHOP_CONTACT.phoneDisplay}
+                  </a>
+                </span>
               </div>
               <div className="flex items-start gap-2">
                 <Clock className="w-4 h-4 text-[#60A5FA] shrink-0 mt-0.5" />
-                <span>Mon – Sat: 9:00 AM – 9:30 PM | Sun: 10:00 AM – 7:00 PM</span>
+                <span>{SHOP_CONTACT.openingHours}</span>
               </div>
             </div>
           </div>
@@ -109,6 +119,15 @@ export const Footer: React.FC = () => {
                 >
                   <BookMarked className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" />
                   <span>Thesis &amp; Spiral Binding</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/services#assisted-services"
+                  className="inline-flex items-center gap-2 text-slate-300 hover:text-[#F4B942] transition-colors"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#F4B942] shrink-0" />
+                  <span>Passport, PAN, Jobs &amp; EPFO</span>
                 </Link>
               </li>
               <li>

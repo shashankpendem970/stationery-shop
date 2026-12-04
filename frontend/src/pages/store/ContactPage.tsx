@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Phone, Clock, Mail, ExternalLink, Printer, ArrowRight } from 'lucide-react';
 import { BrandLogo } from '../../components/common/BrandLogo';
+import { SHOP_CONTACT } from '../../data/assistedServices';
 
 export const ContactPage: React.FC = () => {
   return (
@@ -46,7 +47,16 @@ export const ContactPage: React.FC = () => {
 
             <div className="flex items-center gap-2.5">
               <Phone className="w-4 h-4 text-[#0D4380] shrink-0" />
-              <span>+91 80 2521 8899 / +91 98450 12345</span>
+              <span>
+                Call us:{' '}
+                <a
+                  href={SHOP_CONTACT.callHref}
+                  aria-label={`Call Maa Tarini Stationery & Book House at ${SHOP_CONTACT.phoneDisplay}`}
+                  className="font-semibold text-[#082B59] hover:text-[#0D4380] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380] rounded"
+                >
+                  {SHOP_CONTACT.phoneDisplay}
+                </a>
+              </span>
             </div>
 
             <div className="flex items-center gap-2.5">
@@ -56,8 +66,19 @@ export const ContactPage: React.FC = () => {
 
             <div className="flex items-start gap-2.5">
               <Clock className="w-4 h-4 text-[#0D4380] shrink-0 mt-0.5" />
-              <span>Mon – Sat: 9:00 AM – 9:30 PM | Sun: 10:00 AM – 7:00 PM</span>
+              <span>{SHOP_CONTACT.openingHours}</span>
             </div>
+          </div>
+
+          <div className="pt-2">
+            <a
+              href={SHOP_CONTACT.callHref}
+              aria-label={`Call Shop at ${SHOP_CONTACT.phoneDisplay}`}
+              className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2.5 rounded-xl bg-white hover:bg-[#F5F7FB] text-[#082B59] border border-[#082B59]/25 hover:border-[#082B59]/50 text-xs font-semibold shadow-xs transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380] focus-visible:ring-offset-2"
+            >
+              <Phone className="w-4 h-4 text-[#082B59] shrink-0" />
+              <span>Call Shop</span>
+            </a>
           </div>
         </div>
 

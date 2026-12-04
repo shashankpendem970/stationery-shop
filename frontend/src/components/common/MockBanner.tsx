@@ -13,7 +13,7 @@ export const MockBanner: React.FC = () => {
       <button
         type="button"
         onClick={() => setDismissed(false)}
-        className="fixed bottom-3 right-3 z-40 bg-[#173B68] text-white text-[11px] px-2.5 py-1 rounded-full shadow-md hover:bg-[#122F54] transition-colors flex items-center gap-1 opacity-90 hover:opacity-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+        className="hidden md:flex fixed bottom-3 right-3 z-40 bg-[#173B68] text-white text-[11px] px-2.5 py-1 rounded-full shadow-md hover:bg-[#122F54] transition-colors items-center gap-1 opacity-90 hover:opacity-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
         title="Show System Status"
       >
         <Database className="w-3 h-3 text-[#DBEAFE]" />
@@ -25,7 +25,7 @@ export const MockBanner: React.FC = () => {
   return (
     <aside
       aria-label="System connection notice"
-      className="bg-[#061D40] text-slate-200 text-[11px] sm:text-xs py-1.5 px-3 sm:px-6 border-b border-white/15"
+      className="hidden md:block bg-[#061D40] text-slate-200 text-[11px] sm:text-xs py-1.5 px-3 sm:px-6 border-b border-white/15"
     >
       <div className="max-w-[1280px] mx-auto flex items-center justify-between gap-2 min-w-0">
         <div className="flex items-center gap-2 min-w-0">

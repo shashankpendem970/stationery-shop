@@ -23,8 +23,16 @@ const SideNavContent: React.FC<SideNavContentProps> = ({ onNavigate, closeButton
   const location = useLocation();
 
   const isLinkActive = (to: string): boolean => {
-    const [targetPath, targetSearch] = to.split('?');
+    const [pathAndSearch, targetHash] = to.split('#');
+    const [targetPath, targetSearch] = pathAndSearch.split('?');
     if (location.pathname !== targetPath) return false;
+
+    if (targetHash) {
+      return location.hash === `#${targetHash}`;
+    }
+    if (targetPath === '/services' && location.hash === '#assisted-services') {
+      return false;
+    }
 
     const currentParams = new URLSearchParams(location.search);
     const currentCategory = currentParams.get('category');

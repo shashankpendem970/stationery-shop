@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useLocation } from 'react-router-dom';
 import {
   Stamp,
   Printer,
@@ -17,10 +17,12 @@ import {
 import type { Service, ServiceCategory } from '../../types';
 import { servicesApi } from '../../api/client';
 import { ServiceEnquiryModal } from '../../components/store/ServiceEnquiryModal';
+import { AssistedServicesSection } from '../../components/store/AssistedServicesSection';
 import { EmptyState } from '../../components/common/StateView';
 
 export const ServicesPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const [services, setServices] = useState<Service[]>([]);
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -59,6 +61,14 @@ export const ServicesPage: React.FC = () => {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (location.hash === '#assisted-services') {
+      window.setTimeout(() => {
+        document.getElementById('assisted-services')?.scrollIntoView({ behavior: 'smooth' });
+      }, 80);
+    }
+  }, [location.hash]);
 
   const handleCategorySelect = (slug: string) => {
     const next = new URLSearchParams(searchParams);
@@ -314,6 +324,11 @@ export const ServicesPage: React.FC = () => {
             )}
           </>
         )}
+
+        {/* Government & Online Assistance Services */}
+        <div className="mt-14 -mx-4 sm:-mx-6">
+          <AssistedServicesSection id="assisted-services" />
+        </div>
 
         {/* How The Quotation Process Works Section */}
         <section className="glass-panel mt-16 border border-[#E2E8F0] rounded-3xl p-6 sm:p-10 shadow-xs">
