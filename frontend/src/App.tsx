@@ -18,6 +18,9 @@ import { LoginPage } from './pages/store/LoginPage';
 import { RegisterPage } from './pages/store/RegisterPage';
 import { AccountPage } from './pages/store/AccountPage';
 import { OrdersPage } from './pages/store/OrdersPage';
+import { AboutPage } from './pages/store/AboutPage';
+import { ContactPage } from './pages/store/ContactPage';
+import { PricingPage } from './pages/store/PricingPage';
 
 // Admin Pages
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
@@ -64,6 +67,9 @@ export function App() {
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/account" element={<AccountPage />} />
                 <Route path="/orders" element={<OrdersPage />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/contact" element={<ContactPage />} />
+                <Route path="/pricing" element={<PricingPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
 

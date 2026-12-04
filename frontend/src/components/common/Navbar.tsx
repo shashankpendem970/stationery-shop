@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
-  ShoppingBag,
+  ShoppingCart,
   Search,
   Menu,
   User,
@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
-import { CATEGORIES_LIST } from '../../data/mockData';
+import { BrandLogo } from './BrandLogo';
+import { STOREFRONT_CATEGORY_GROUPS } from '../../data/storefrontNavigation';
 
 interface NavbarProps {
   onOpenMobileMenu: () => void;
@@ -39,7 +40,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = searchQuery.trim();
-    if (!trimmed) return;
+    if (!trimmed) {
+      navigate(isServicesPage ? '/services' : '/');
+      return;
+    }
     if (isServicesPage) {
       navigate(`/services?q=${encodeURIComponent(trimmed)}`);
     } else {
@@ -48,40 +52,40 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 glass-surface border-b border-[#E2E8F0] shadow-xs">
-      {/* Top Utility Ribbon */}
-      <div className="bg-[#EFF6FF]/90 border-b border-[#DBEAFE] px-3 sm:px-6 py-1.5 text-[11px] sm:text-xs text-[#173B68]">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 min-w-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="flex items-center gap-1.5 font-medium text-[#173B68] truncate">
-              <Truck className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
-              <span className="truncate">Free delivery on orders above ₹499</span>
+    <header className="sticky top-0 z-40 glass-surface border-b border-[#DFE6F0] shadow-[0_2px_14px_rgba(8,43,89,0.05)]">
+      {/* Subtle Top Store Utility Bar */}
+      <div className="bg-[#082B59]/[0.04] border-b border-[#DFE6F0] px-3 sm:px-6 py-1 text-[11px] text-[#142B4D]">
+        <div className="max-w-[1280px] mx-auto flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="flex items-center gap-1.5 font-medium text-[#082B59] truncate">
+              <Truck className="w-3.5 h-3.5 text-[#0D4380] shrink-0" />
+              <span className="truncate">Free local delivery above ₹499</span>
             </span>
             <span className="hidden md:inline text-[#CBD5E1]">|</span>
-            <span className="hidden md:inline text-[#64748B] truncate">
-              Same-day store pickup available in Medchal
+            <span className="hidden md:inline text-[#5B6E8C] truncate">
+              Medchal Counter Pickup &bull; Genuine Stationery &amp; Print Services
             </span>
           </div>
           <Link
             to="/admin"
-            className="flex items-center gap-1 text-[#173B68] hover:text-[#2563EB] font-semibold transition-colors shrink-0 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded px-1"
+            className="flex items-center gap-1 text-[#082B59] hover:text-[#0D4380] font-semibold transition-colors shrink-0 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380] rounded px-1"
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-[#2563EB]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#0D4380]" />
             <span className="hidden sm:inline">Admin / Staff POS</span>
             <span className="sm:hidden">Admin</span>
           </Link>
         </div>
       </div>
 
-      {/* Main Header Row */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
+      {/* Main Horizontal Header */}
+      <div className="max-w-[1280px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
         <div className="flex items-center justify-between gap-2 sm:gap-4 min-w-0">
-          {/* Left: Mobile Hamburger / Tablet Sidebar Toggle + Brand on Mobile & Collapsed Tablet */}
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          {/* Left: Mobile Menu / Tablet Toggle + Brand Title */}
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 md:flex-initial">
             <button
               type="button"
               onClick={onOpenMobileMenu}
-              className="md:hidden p-2 -ml-1 text-[#173B68] hover:bg-[#DBEAFE] rounded-xl transition-colors shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              className="md:hidden p-2 -ml-1 text-[#082B59] hover:bg-[#082B59]/10 rounded-xl transition-colors shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380]"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" />
@@ -92,55 +96,60 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={onToggleTabletSidebar}
               aria-expanded={tabletSidebarOpen}
               aria-label={tabletSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-              className="hidden md:inline-flex lg:hidden items-center gap-1.5 px-3 py-2 text-[#173B68] bg-white hover:bg-[#DBEAFE] border border-[#E2E8F0] rounded-xl transition-colors shrink-0 cursor-pointer text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              className="hidden md:inline-flex lg:hidden items-center gap-1.5 px-2.5 py-2 text-[#082B59] bg-[#F5F7FB] hover:bg-[#DFE6F0]/60 border border-[#DFE6F0] rounded-xl transition-colors shrink-0 cursor-pointer text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380]"
             >
               <PanelLeft className="w-4 h-4" />
-              <span>{tabletSidebarOpen ? 'Hide Menu' : 'Menu'}</span>
+              <span>Menu</span>
             </button>
 
+            {/* Mobile & Tablet Compact Logo + Name */}
             <Link
               to="/"
-              className={`flex items-center gap-2 min-w-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-lg ${
-                tabletSidebarOpen ? 'md:hidden' : 'lg:hidden'
-              }`}
+              className="flex lg:hidden items-center gap-2 min-w-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380] rounded-lg"
             >
-              <div className="w-9 h-9 rounded-xl overflow-hidden shadow-xs border border-[#E2E8F0] bg-white shrink-0 p-0.5">
-                <img
-                  src="/images/maa-tarini-logo.png"
-                  alt="Maa Tarini Stationery & Book House"
-                  className="w-full h-full object-contain"
-                  loading="eager"
-                />
-              </div>
+              <BrandLogo heightClassName="h-9 sm:h-10" tone="light" />
               <div className="min-w-0">
-                <span className="font-serif text-lg sm:text-xl font-bold tracking-tight text-[#173B68] group-hover:text-[#2563EB] transition-colors truncate block">
+                <span className="font-serif text-base sm:text-lg font-bold tracking-tight text-[#082B59] group-hover:text-[#0D4380] transition-colors truncate block">
                   Maa Tarini
                 </span>
               </div>
             </Link>
+
+            {/* Desktop Header Store Name */}
+            <Link
+              to="/"
+              className="hidden lg:block min-w-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380] rounded-lg"
+            >
+              <span className="font-serif text-lg xl:text-xl font-bold tracking-tight text-[#082B59] group-hover:text-[#0D4380] transition-colors whitespace-nowrap block">
+                Maa Tarini Stationery &amp; Book House
+              </span>
+            </Link>
           </div>
 
-          {/* Search Bar - Tablet & Desktop (md+) */}
-          <form onSubmit={handleSearchSubmit} className="hidden md:flex flex-1 min-w-0 max-w-2xl">
+          {/* Center: Wide Light-Grey Glass Search Bar (md+) */}
+          <form
+            onSubmit={handleSearchSubmit}
+            className="hidden md:flex flex-1 min-w-0 max-w-md xl:max-w-lg mx-1"
+          >
             <div className="relative w-full group">
+              <Search className="w-4 h-4 text-[#5B6E8C] group-focus-within:text-[#082B59] transition-colors absolute left-3.5 top-2.5 pointer-events-none z-10" />
               <input
                 type="text"
                 placeholder={
                   isServicesPage
-                    ? 'Search business services (stamps, printing, binding)...'
+                    ? 'Search printing, stamps, binding...'
                     : 'Search notebooks, pens, art supplies, office tools...'
                 }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 aria-label="Search store products"
-                className="w-full pl-10 pr-16 py-2 text-xs sm:text-sm glass-search rounded-full focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] focus:bg-white text-[#172033] placeholder-[#64748B]"
+                className="w-full pl-10 pr-14 py-2 text-xs sm:text-sm glass-search rounded-full focus:outline-none focus:ring-2 focus:ring-[#0D4380] focus:border-[#0D4380] focus:bg-white text-[#142B4D] placeholder-[#5B6E8C]"
               />
-              <Search className="w-4 h-4 text-[#173B68] group-focus-within:text-[#2563EB] transition-colors absolute left-3.5 top-2.5 pointer-events-none" />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3.5 top-2 text-xs text-[#64748B] hover:text-[#173B68] font-semibold cursor-pointer"
+                  className="absolute right-3.5 top-2 text-xs text-[#5B6E8C] hover:text-[#082B59] font-semibold cursor-pointer"
                 >
                   Clear
                 </button>
@@ -148,7 +157,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </form>
 
-          {/* Right Action Controls: Account & Cart */}
+          {/* Right: Login / Register + Shopping Cart */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <div className="relative">
               {isAuthenticated ? (
@@ -156,16 +165,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <button
                     type="button"
                     onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                    className="flex items-center gap-1.5 p-1 sm:px-3 sm:py-1.5 rounded-xl bg-white hover:bg-[#EFF6FF] border border-[#E2E8F0] hover:border-[#2563EB] text-[#173B68] text-sm font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                    className="flex items-center gap-1.5 p-1 sm:px-3 sm:py-1.5 rounded-full bg-[#F5F7FB] hover:bg-white border border-[#DFE6F0] hover:border-[#0D4380] text-[#082B59] text-sm font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380]"
                     aria-label="Account menu"
                   >
-                    <div className="w-7 h-7 rounded-full bg-[#DBEAFE] text-[#173B68] flex items-center justify-center font-bold text-xs shrink-0">
+                    <div className="w-7 h-7 rounded-full bg-[#082B59] text-white flex items-center justify-center font-bold text-xs shrink-0">
                       {user?.name.charAt(0)}
                     </div>
-                    <span className="hidden sm:inline max-w-[110px] truncate text-xs font-semibold">
+                    <span className="hidden sm:inline max-w-[100px] truncate text-xs font-semibold">
                       {user?.name.split(' ')[0]}
                     </span>
-                    <ChevronDown className="w-3.5 h-3.5 text-[#64748B] hidden sm:inline" />
+                    <ChevronDown className="w-3.5 h-3.5 text-[#5B6E8C] hidden sm:inline" />
                   </button>
 
                   {userDropdownOpen && (
@@ -173,34 +182,34 @@ export const Navbar: React.FC<NavbarProps> = ({
                       className="absolute right-0 mt-2 w-56 glass-panel bg-white py-1.5 z-50 text-sm"
                       onMouseLeave={() => setUserDropdownOpen(false)}
                     >
-                      <div className="px-4 py-2 border-b border-[#E2E8F0]">
-                        <p className="font-semibold text-[#172033] truncate">{user?.name}</p>
-                        <p className="text-xs text-[#64748B] truncate">{user?.email}</p>
-                        <span className="inline-block mt-1 text-[10px] font-mono uppercase bg-[#EFF6FF] text-[#173B68] border border-[#DBEAFE] px-1.5 py-0.5 rounded">
+                      <div className="px-4 py-2 border-b border-[#DFE6F0]">
+                        <p className="font-semibold text-[#142B4D] truncate">{user?.name}</p>
+                        <p className="text-xs text-[#5B6E8C] truncate">{user?.email}</p>
+                        <span className="inline-block mt-1 text-[10px] font-mono uppercase bg-[#F5F7FB] text-[#082B59] border border-[#DFE6F0] px-1.5 py-0.5 rounded">
                           Role: {user?.role}
                         </span>
                       </div>
                       <Link
                         to="/account"
                         onClick={() => setUserDropdownOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2 text-[#172033] hover:bg-[#EFF6FF] hover:text-[#173B68] font-medium"
+                        className="flex items-center gap-2 px-4 py-2 text-[#142B4D] hover:bg-[#F5F7FB] hover:text-[#082B59] font-medium"
                       >
-                        <User className="w-4 h-4 text-[#2563EB]" /> My Account
+                        <User className="w-4 h-4 text-[#0D4380]" /> My Account
                       </Link>
                       <Link
                         to="/orders"
                         onClick={() => setUserDropdownOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2 text-[#172033] hover:bg-[#EFF6FF] hover:text-[#173B68] font-medium"
+                        className="flex items-center gap-2 px-4 py-2 text-[#142B4D] hover:bg-[#F5F7FB] hover:text-[#082B59] font-medium"
                       >
-                        <PackageCheck className="w-4 h-4 text-[#2563EB]" /> My Orders
+                        <PackageCheck className="w-4 h-4 text-[#0D4380]" /> My Orders
                       </Link>
                       {isAdmin && (
                         <Link
                           to="/admin"
                           onClick={() => setUserDropdownOpen(false)}
-                          className="flex items-center gap-2 px-4 py-2 text-[#173B68] hover:bg-[#DBEAFE] font-semibold"
+                          className="flex items-center gap-2 px-4 py-2 text-[#082B59] hover:bg-[#F5F7FB] font-semibold"
                         >
-                          <ShieldCheck className="w-4 h-4 text-[#2563EB]" /> Admin Dashboard
+                          <ShieldCheck className="w-4 h-4 text-[#0D4380]" /> Admin Dashboard
                         </Link>
                       )}
                       <button
@@ -217,37 +226,42 @@ export const Navbar: React.FC<NavbarProps> = ({
                   )}
                 </div>
               ) : (
-                <Link
-                  to="/account"
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-white hover:bg-[#EFF6FF] border border-[#E2E8F0] hover:border-[#2563EB] text-[#173B68] text-xs sm:text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
-                  aria-label="My Account"
-                >
-                  <User className="w-4 h-4 shrink-0" />
-                  <span className="hidden sm:inline">Account</span>
-                </Link>
+                <div className="flex items-center gap-1.5">
+                  <Link
+                    to="/login"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-white hover:bg-[#F5F7FB] border border-[#DFE6F0] hover:border-[#0D4380] text-[#082B59] text-xs font-semibold transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380]"
+                    aria-label="Login or Register"
+                  >
+                    <User className="w-4 h-4 shrink-0 text-[#0D4380]" />
+                    <span className="hidden sm:inline">Login / Register</span>
+                  </Link>
+                </div>
               )}
             </div>
 
             {/* Shopping Cart Button */}
             <Link
               to="/cart"
-              className="relative flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#DBEAFE] text-[#173B68] transition-colors font-semibold text-xs sm:text-sm shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              className="relative flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-[#082B59] hover:bg-[#0D4380] text-white transition-colors font-semibold text-xs shrink-0 shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380]"
               aria-label="View shopping cart"
             >
-              <ShoppingBag className="w-4 h-4 shrink-0" />
+              <ShoppingCart className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">Cart</span>
-              {cartCount > 0 && (
-                <span className="inline-flex items-center justify-center bg-[#173B68] text-white text-[11px] font-bold rounded-full min-w-[20px] h-5 px-1.5 shadow-xs transition-transform">
-                  {cartCount}
-                </span>
-              )}
+              <span
+                className={`inline-flex items-center justify-center rounded-full min-w-[20px] h-5 px-1.5 text-[11px] font-bold ${
+                  cartCount > 0 ? 'bg-[#F4B942] text-[#061D40]' : 'bg-white/20 text-white'
+                }`}
+              >
+                {cartCount}
+              </span>
             </Link>
           </div>
         </div>
 
-        {/* Mobile Search Bar */}
+        {/* Mobile Search Bar (320px-767px) */}
         <form onSubmit={handleSearchSubmit} className="mt-2.5 md:hidden">
           <div className="relative w-full">
+            <Search className="w-4 h-4 text-[#5B6E8C] absolute left-3 top-2.5 pointer-events-none z-10" />
             <input
               type="text"
               placeholder={
@@ -258,14 +272,13 @@ export const Navbar: React.FC<NavbarProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Search store products on mobile"
-              className="w-full pl-9 pr-14 py-2 text-xs glass-search rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] focus:bg-white text-[#172033] placeholder-[#64748B]"
+              className="w-full pl-9 pr-14 py-2 text-xs glass-search rounded-full focus:outline-none focus:ring-2 focus:ring-[#0D4380] focus:border-[#0D4380] focus:bg-white text-[#142B4D] placeholder-[#5B6E8C]"
             />
-            <Search className="w-4 h-4 text-[#173B68] absolute left-3 top-2.5 pointer-events-none" />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-2 text-xs text-[#64748B] hover:text-[#173B68] font-semibold"
+                className="absolute right-3.5 top-2 text-xs text-[#5B6E8C] hover:text-[#082B59] font-semibold"
               >
                 Clear
               </button>
@@ -277,7 +290,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Mobile Quick Category Scroll Ribbon */}
       <nav
         aria-label="Mobile Category Navigation"
-        className="md:hidden border-t border-[#E2E8F0] bg-white/90"
+        className="md:hidden border-t border-[#DFE6F0] bg-white/90"
       >
         <div className="px-3">
           <div className="flex items-center gap-1.5 py-2 overflow-x-auto no-scrollbar text-xs font-medium">
@@ -285,29 +298,29 @@ export const Navbar: React.FC<NavbarProps> = ({
               to="/"
               end
               className={({ isActive }) =>
-                `px-3 py-1.5 rounded-full whitespace-nowrap shrink-0 transition-colors ${
+                `px-3 py-1 rounded-full whitespace-nowrap shrink-0 transition-colors ${
                   isActive && !new URLSearchParams(location.search).get('category')
-                    ? 'bg-[#173B68] text-white font-semibold shadow-xs'
-                    : 'bg-white text-[#173B68] border border-[#E2E8F0] hover:bg-[#DBEAFE]'
+                    ? 'bg-[#082B59] text-white font-semibold shadow-xs'
+                    : 'bg-[#F5F7FB] text-[#142B4D] border border-[#DFE6F0] hover:border-[#0D4380]'
                 }`
               }
             >
               All Products
             </NavLink>
-            {CATEGORIES_LIST.slice(0, 11).map((cat) => {
+            {STOREFRONT_CATEGORY_GROUPS.map((cat) => {
               const params = new URLSearchParams(location.search);
               const active = params.get('category') === cat.id;
               return (
                 <NavLink
                   key={cat.id}
                   to={`/?category=${cat.id}`}
-                  className={`px-3 py-1.5 rounded-full whitespace-nowrap shrink-0 transition-colors ${
+                  className={`px-3 py-1 rounded-full whitespace-nowrap shrink-0 transition-colors ${
                     active
-                      ? 'bg-[#173B68] text-white font-semibold shadow-xs'
-                      : 'bg-white text-[#173B68] border border-[#E2E8F0] hover:bg-[#DBEAFE]'
+                      ? 'bg-[#082B59] text-white font-semibold shadow-xs'
+                      : 'bg-[#F5F7FB] text-[#142B4D] border border-[#DFE6F0] hover:border-[#0D4380]'
                   }`}
                 >
-                  {cat.label}
+                  {cat.shortLabel}
                 </NavLink>
               );
             })}

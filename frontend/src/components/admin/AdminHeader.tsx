@@ -3,6 +3,7 @@ import { Menu, ExternalLink, Receipt } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../common/Button';
+import { BrandLogo } from '../common/BrandLogo';
 
 interface AdminHeaderProps {
   onToggleSidebar: () => void;
@@ -26,13 +27,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
           >
             <Menu className="w-5 h-5" />
           </button>
-          <div className="w-9 h-9 rounded-lg overflow-hidden border border-amber-200/70 bg-amber-50 hidden sm:block shrink-0 shadow-xs">
-            <img
-              src="/images/maa-tarini-logo.png"
-              alt="Maa Tarini Xerox and Stationery"
-              className="w-full h-full object-contain"
-            />
-          </div>
+          <BrandLogo
+            heightClassName="h-9 sm:h-10"
+            tone="light"
+            alt="Maa Tarini Stationery & Book House"
+          />
           <div className="min-w-0">
             <h1 className="text-sm sm:text-lg font-bold text-slate-800 leading-tight truncate">
               <span className="sm:hidden">Store Console</span>
@@ -48,15 +47,16 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           
           {/* Quick Action: POS Billing shortcut */}
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={<Receipt className="w-3.5 h-3.5" />}
-            onClick={() => navigate('/admin/billing')}
-            className="hidden sm:inline-flex"
-          >
-            New Counter Bill
-          </Button>
+          <div className="hidden sm:block">
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<Receipt className="w-3.5 h-3.5" />}
+              onClick={() => navigate('/admin/billing')}
+            >
+              New Counter Bill
+            </Button>
+          </div>
 
           {/* Customer store preview link */}
           <Link

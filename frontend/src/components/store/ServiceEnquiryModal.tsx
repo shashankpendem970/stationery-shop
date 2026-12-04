@@ -18,12 +18,22 @@ interface ServiceEnquiryModalProps {
   service: Service | null;
   isOpen: boolean;
   onClose: () => void;
+  /** Optional list of workshop services so callers like /pricing can switch service inside the modal */
+  servicesList?: Service[];
+  onSelectService?: (service: Service) => void;
 }
+
+const PAGE_PRINTING_SLUGS = new Set([
+  'bw-xerox-photocopying',
+  'digital-colour-printing',
+]);
 
 export const ServiceEnquiryModal: React.FC<ServiceEnquiryModalProps> = ({
   service,
   isOpen,
   onClose,
+  servicesList,
+  onSelectService,
 }) => {
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
@@ -201,6 +211,38 @@ export const ServiceEnquiryModal: React.FC<ServiceEnquiryModalProps> = ({
                 <div className="bg-[#DC2626]/5 border border-[#DC2626]/20 text-[#DC2626] p-3 rounded-xl text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{errorMsg}</span>
+                </div>
+              )}
+
+              {servicesList && servicesList.length > 1 && onSelectService && (
+                <div>
+                  <label
+                    htmlFor="enquiry-service-select"
+                    className="block text-xs font-semibold text-[#172033] mb-1"
+                  >
+                    Select Printing / Workshop Service
+                  </label>
+                  <select
+                    id="enquiry-service-select"
+                    value={service.id}
+                    onChange={(e) => {
+                      const next = servicesList.find((s) => s.id === e.target.value);
+                      if (next) onSelectService(next);
+                    }}
+                    className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB] text-[#172033]"
+                  >
+                    {servicesList.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {PAGE_PRINTING_SLUGS.has(service.slug) && quantity >= 100 && (
+                <div className="bg-[#F4B942]/15 border border-[#F4B942]/50 text-[#082B59] rounded-xl p-3 text-xs font-medium">
+                  <strong>BULK DISCOUNT:</strong> Your {quantity}-page printing request qualifies for 10% off automatically at billing.
                 </div>
               )}
 

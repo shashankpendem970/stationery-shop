@@ -3,16 +3,9 @@ import { useSearchParams, Link } from 'react-router-dom';
 import {
   ArrowRight,
   SlidersHorizontal,
-  BookOpen,
-  PenTool,
-  Pencil,
-  GraduationCap,
-  Briefcase,
-  Palette,
-  Paperclip,
-  Clock,
   ShieldCheck,
-  Truck,
+  Layers,
+  Sparkles,
   Loader2,
   Printer,
   Stamp,
@@ -22,13 +15,24 @@ import {
   MapPin,
   ExternalLink,
 } from 'lucide-react';
-import { CATEGORIES_LIST } from '../../data/mockData';
-import type { Category, Product, CategoryInfo, Service } from '../../types';
+import type { Product, Service } from '../../types';
 import { ProductCard } from '../../components/store/ProductCard';
 import { QuickViewModal } from '../../components/store/QuickViewModal';
 import { ServiceEnquiryModal } from '../../components/store/ServiceEnquiryModal';
+import { BrandLogo } from '../../components/common/BrandLogo';
 import { EmptyState, ErrorState } from '../../components/common/StateView';
-import { productsApi, categoriesApi, servicesApi, toFrontendProduct } from '../../api/client';
+import {
+  productsApi,
+  categoriesApi,
+  servicesApi,
+  toFrontendProduct,
+  type ApiCategory,
+} from '../../api/client';
+import {
+  STOREFRONT_CATEGORY_GROUPS,
+  resolveCategoryFilter,
+  getCategoryGroupCount,
+} from '../../data/storefrontNavigation';
 
 interface ServiceSectionConfig {
   id: string;
@@ -69,77 +73,71 @@ const HOMEPAGE_SERVICE_SECTIONS: ServiceSectionConfig[] = [
   },
 ];
 
+const MandalaCornerPattern: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 220 220"
+    fill="none"
+    className={`pointer-events-none select-none ${className}`}
+  >
+    <circle cx="110" cy="110" r="102" stroke="#F4B942" strokeWidth="1" strokeDasharray="4 6" />
+    <circle cx="110" cy="110" r="82" stroke="#FFFFFF" strokeWidth="0.9" strokeOpacity="0.6" />
+    <circle cx="110" cy="110" r="62" stroke="#F4B942" strokeWidth="1" strokeDasharray="2 4" />
+    <circle cx="110" cy="110" r="40" stroke="#FFFFFF" strokeWidth="0.8" strokeOpacity="0.5" />
+    {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
+      <g key={deg} transform={`rotate(${deg} 110 110)`}>
+        <ellipse
+          cx="110"
+          cy="34"
+          rx="9"
+          ry="20"
+          stroke="#F4B942"
+          strokeWidth="0.9"
+          strokeOpacity="0.7"
+        />
+        <circle cx="110" cy="14" r="2.2" fill="#F4B942" fillOpacity="0.7" />
+      </g>
+    ))}
+  </svg>
+);
+
 export const HomePage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [sortBy, setSortBy] = useState<'featured' | 'price-low' | 'price-high' | 'rating'>('featured');
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<CategoryInfo[]>(CATEGORIES_LIST.slice(0, 11));
+  const [allCatalogProducts, setAllCatalogProducts] = useState<Product[]>([]);
+  const [apiCategories, setApiCategories] = useState<ApiCategory[]>([]);
   const [services, setServices] = useState<Service[]>([]);
-  const [loadedQueryKey, setLoadedQueryKey] = useState<string>('');
+  const [productsLoading, setProductsLoading] = useState<boolean>(true);
   const [servicesLoading, setServicesLoading] = useState<boolean>(true);
   const [apiError, setApiError] = useState<string | null>(null);
   const [servicesError, setServicesError] = useState<string | null>(null);
 
-  const activeCategory = searchParams.get('category') as Category | null;
+  const activeCategory = searchParams.get('category');
   const searchQuery = searchParams.get('q') || '';
   const viewMode = searchParams.get('view');
-  const currentQueryKey = `${activeCategory ?? ''}|${searchQuery}|${sortBy}`;
-  const isLoading = loadedQueryKey !== currentQueryKey && !apiError;
 
   useEffect(() => {
     if (viewMode === 'all') {
       document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+    } else if (viewMode === 'categories') {
+      document.getElementById('categories-section')?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [viewMode]);
 
-  // Load Categories from Backend
+  // Load Categories from PostgreSQL API
   useEffect(() => {
     let isMounted = true;
     categoriesApi
       .getAll()
       .then((data) => {
-        if (!isMounted || !data || data.length === 0) return;
-        const filtered = data.filter((c) => !c.slug.includes('test') && c.productCount > 0);
-        const mainSlugs = [
-          'writing-instruments',
-          'art-craft',
-          'adhesives-tapes',
-          'office-supplies',
-          'school-supplies',
-          'paper-products',
-          'files-folders',
-          'school-accessories',
-          'lamination-supplies',
-          'notebooks-registers',
-          'accessories',
-        ];
-        filtered.sort((a, b) => {
-          const idxA = mainSlugs.indexOf(a.slug);
-          const idxB = mainSlugs.indexOf(b.slug);
-          if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-          if (idxA !== -1) return -1;
-          if (idxB !== -1) return 1;
-          return a.name.localeCompare(b.name);
-        });
-
-        const mapped: CategoryInfo[] = filtered.map((cat) => {
-          const match = CATEGORIES_LIST.find((c) => c.id === cat.slug);
-          return {
-            id: cat.slug as Category,
-            label: cat.name,
-            description: cat.description || match?.description || '',
-            iconName: match?.iconName || 'BookOpen',
-            itemCount: cat.productCount,
-            popularBrands: match?.popularBrands || ['Maa Tarini'],
-          };
-        });
-        setCategories(mapped);
+        if (!isMounted || !data) return;
+        setApiCategories(data.filter((c) => !c.slug.includes('test')));
       })
       .catch(() => {
-        // Fallback already initialized
+        // Keep empty array; group counts fall back cleanly
       });
 
     return () => {
@@ -147,7 +145,7 @@ export const HomePage: React.FC = () => {
     };
   }, []);
 
-  // Load Business Services from Backend
+  // Load Business Services from PostgreSQL API
   useEffect(() => {
     let isMounted = true;
     servicesApi
@@ -170,37 +168,65 @@ export const HomePage: React.FC = () => {
     };
   }, []);
 
-  // Fetch Products from Backend API whenever category, search, or sort changes
+  // Load active products from PostgreSQL API (live inventory, zero mock products)
   useEffect(() => {
     let isMounted = true;
-
     productsApi
       .getAll({
-        category: activeCategory || undefined,
-        search: searchQuery || undefined,
-        sortBy,
         isActive: true,
         limit: 200,
+        sortBy,
       })
       .then((res) => {
         if (!isMounted) return;
-        const converted = res.products.map(toFrontendProduct);
-        setProducts(converted);
+        setAllCatalogProducts(res.products.map(toFrontendProduct));
         setApiError(null);
       })
       .catch((err) => {
         if (!isMounted) return;
         console.warn('API error loading products:', err);
-        setApiError('Unable to load live catalog from database.');
+        setApiError('Unable to load live catalog from PostgreSQL.');
       })
       .finally(() => {
-        if (isMounted) setLoadedQueryKey(currentQueryKey);
+        if (isMounted) setProductsLoading(false);
       });
 
     return () => {
       isMounted = false;
     };
-  }, [activeCategory, searchQuery, sortBy, currentQueryKey]);
+  }, [sortBy]);
+
+  const resolvedCategory = useMemo(
+    () => resolveCategoryFilter(activeCategory, apiCategories),
+    [activeCategory, apiCategories]
+  );
+
+  // Popular Products: top 6 live database products with verified product photography
+  const popularProducts = useMemo(() => {
+    const score = (p: Product): number => {
+      const url = p.images[0] || '';
+      if (url.startsWith('http') && !url.includes('photo-1579783902614-a3fb3927b675')) return 2;
+      if (url.startsWith('http')) return 1;
+      return 0;
+    };
+    return [...allCatalogProducts].sort((a, b) => score(b) - score(a)).slice(0, 6);
+  }, [allCatalogProducts]);
+
+  // Live filtered products for Category Cards, Sidebar Filters, and Top Search
+  const filteredProducts = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return allCatalogProducts.filter((prod) => {
+      if (resolvedCategory.matchingSlugs) {
+        const matchesCat = resolvedCategory.matchingSlugs.includes(prod.category);
+        if (!matchesCat) return false;
+      }
+      if (query) {
+        const hay = `${prod.name} ${prod.brand} ${prod.sku} ${prod.description} ${prod.category}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    });
+  }, [allCatalogProducts, resolvedCategory.matchingSlugs, searchQuery]);
 
   const servicesByCategory = useMemo(() => {
     const grouped: Record<string, Service[]> = {
@@ -217,195 +243,176 @@ export const HomePage: React.FC = () => {
     return grouped;
   }, [services]);
 
-  const setCategoryFilter = (cat: Category | null) => {
+  const setCategoryFilter = (catSlug: string | null) => {
     const newParams = new URLSearchParams(searchParams);
-    if (cat) {
-      newParams.set('category', cat);
+    newParams.delete('view');
+    if (catSlug) {
+      newParams.set('category', catSlug);
     } else {
       newParams.delete('category');
     }
     setSearchParams(newParams);
-  };
-
-  const getCategoryIcon = (iconName: string) => {
-    switch (iconName) {
-      case 'BookOpen':
-        return <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-[#173B68]" />;
-      case 'PenTool':
-        return <PenTool className="w-5 h-5 sm:w-6 sm:h-6 text-[#173B68]" />;
-      case 'Pencil':
-        return <Pencil className="w-5 h-5 sm:w-6 sm:h-6 text-[#173B68]" />;
-      case 'GraduationCap':
-        return <GraduationCap className="w-5 h-5 sm:w-6 sm:h-6 text-[#173B68]" />;
-      case 'Briefcase':
-        return <Briefcase className="w-5 h-5 sm:w-6 sm:h-6 text-[#173B68]" />;
-      case 'Palette':
-        return <Palette className="w-5 h-5 sm:w-6 sm:h-6 text-[#173B68]" />;
-      default:
-        return <Paperclip className="w-5 h-5 sm:w-6 sm:h-6 text-[#173B68]" />;
+    if (catSlug) {
+      window.setTimeout(() => {
+        document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
     }
   };
 
   return (
-    <div className="space-y-10 sm:space-y-12 pb-14">
-      {/* Storefront Hero Section */}
-      <section
-        aria-labelledby="hero-heading"
-        className="bg-gradient-to-br from-[#EFF6FF] via-[#F8FAFC] to-[#DBEAFE]/60 border-b border-[#E2E8F0] py-8 sm:py-10 lg:py-12 px-3 sm:px-6"
-      >
-        <div className="max-w-7xl mx-auto">
-          <div className="glass-panel p-5 sm:p-8 lg:p-10">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-              <div className="lg:col-span-7 space-y-4 sm:space-y-5">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
-                  Maa Tarini Stationery &amp; Book House
-                </p>
+    <div className="space-y-8 sm:space-y-10 pb-12">
+      {/* Devotional Navy & Saffron Hero Banner */}
+      <section aria-labelledby="hero-heading" className="max-w-[1280px] mx-auto px-3 sm:px-6 pt-4 sm:pt-6">
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#061D40] via-[#082B59] to-[#0D4380] text-white border border-white/15 shadow-[0_18px_50px_rgba(6,29,64,0.28)] px-5 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10">
+          {/* Subtle Mandala Corner Patterns */}
+          <MandalaCornerPattern className="absolute -top-16 -left-16 w-44 h-44 sm:w-56 sm:h-56 opacity-20" />
+          <MandalaCornerPattern className="absolute -bottom-20 -right-16 w-52 h-52 sm:w-64 sm:h-64 opacity-20" />
 
-                <h1
-                  id="hero-heading"
-                  className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold tracking-tight text-[#173B68] leading-snug"
-                >
-                  Your Everyday Stationery Store
-                </h1>
+          {/* Warm Saffron & Orange Aura Behind Goddess Artwork */}
+          <div
+            aria-hidden="true"
+            className="absolute right-[-10%] sm:right-[2%] lg:right-[6%] top-1/2 -translate-y-1/2 w-[320px] h-[320px] sm:w-[420px] sm:h-[420px] rounded-full pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(255,140,36,0.48) 0%, rgba(244,185,66,0.26) 40%, rgba(8,43,89,0) 72%)',
+            }}
+          />
 
-                <p className="text-[#64748B] text-sm sm:text-base max-w-xl leading-relaxed">
-                  From notebooks and pens to school supplies and art materials, find everything you need for school, college, office and creative work at Maa Tarini Stationery &amp; Book House.
-                </p>
-
-                {/* Primary & Secondary Actions */}
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="h-11 px-5 rounded-lg bg-[#173B68] hover:bg-[#122F54] text-white text-sm font-semibold shadow-xs transition-all duration-150 inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:ring-offset-2"
-                  >
-                    <span>Shop Now</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      document.getElementById('categories-section')?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="h-11 px-5 rounded-lg bg-white hover:bg-[#DBEAFE] text-[#173B68] border border-[#173B68] text-sm font-semibold transition-all duration-150 inline-flex items-center justify-center cursor-pointer active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:ring-offset-2"
-                  >
-                    Explore Categories
-                  </button>
-                </div>
-
-                {/* Store Highlights */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-[#E2E8F0] text-xs text-[#64748B]">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-[#2563EB] shrink-0" />
-                    <span>Genuine Stationery Brands</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Truck className="w-4 h-4 text-[#2563EB] shrink-0" />
-                    <span>Free Delivery Over ₹499</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-[#2563EB] shrink-0" />
-                    <span>Same-Day Counter Pickup</span>
-                  </div>
-                </div>
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-center">
+            {/* Left Side: Welcome Copy, 3 Feature Pills, Shop Now CTA */}
+            <div className="md:col-span-7 lg:col-span-7 space-y-4 sm:space-y-5 text-center md:text-left">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#F4B942]/45 text-[#F4B942] text-[11px] font-bold uppercase tracking-[0.2em]">
+                <span>WELCOME TO</span>
               </div>
 
-              {/* Glass Store Showcase Panel */}
-              <div className="lg:col-span-5">
-                <div className="glass-panel bg-white/75 border border-[#DBEAFE] p-5 sm:p-6 flex flex-col sm:flex-row lg:flex-col items-center gap-4 text-center sm:text-left lg:text-center">
-                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-white border border-[#E2E8F0] p-2 shrink-0 flex items-center justify-center shadow-xs">
-                    <img
-                      src="/images/maa-tarini-logo.png"
-                      alt="Maa Tarini Stationery & Book House"
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <h2 className="font-serif text-lg font-bold text-[#173B68]">
-                      Books, Stationery &amp; Print Services
-                    </h2>
-                    <p className="text-xs text-[#64748B] leading-relaxed">
-                      School books, registers, pens, art supplies, lamination, and custom stamp &amp; printing services under one roof.
-                    </p>
-                    <div className="flex flex-wrap justify-center sm:justify-start lg:justify-center gap-1.5 pt-1 text-[11px] font-medium text-[#173B68]">
-                      <span className="bg-[#EFF6FF] border border-[#DBEAFE] px-2.5 py-1 rounded-md">
-                        School &amp; College
-                      </span>
-                      <span className="bg-[#EFF6FF] border border-[#DBEAFE] px-2.5 py-1 rounded-md">
-                        Office Supplies
-                      </span>
-                      <span className="bg-[#EFF6FF] border border-[#DBEAFE] px-2.5 py-1 rounded-md">
-                        Xerox &amp; Stamps
-                      </span>
-                    </div>
-                  </div>
-                </div>
+              <div className="space-y-1">
+                <h1
+                  id="hero-heading"
+                  className="font-serif text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-tight text-white leading-[1.12]"
+                >
+                  Maa Tarini
+                  <span className="block text-xl sm:text-2xl lg:text-[28px] font-semibold text-white/95 mt-1">
+                    Stationery &amp; Book House
+                  </span>
+                </h1>
+              </div>
+
+              <p className="text-white/85 text-xs sm:text-sm lg:text-base max-w-xl mx-auto md:mx-0 leading-relaxed">
+                Your trusted destination for stationery, books and printing services in Medchal.
+              </p>
+
+              {/* Three Glassmorphic Feature Indicators */}
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 pt-1">
+                <span className="glass-hero-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-white">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#F4B942] shrink-0" />
+                  <span>Trusted Shop</span>
+                </span>
+                <span className="glass-hero-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-white">
+                  <Layers className="w-3.5 h-3.5 text-[#F4B942] shrink-0" />
+                  <span>Wide Range</span>
+                </span>
+                <span className="glass-hero-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-white">
+                  <Sparkles className="w-3.5 h-3.5 text-[#F4B942] shrink-0" />
+                  <span>Great Service</span>
+                </span>
+              </div>
+
+              {/* White Rounded Shop Now CTA */}
+              <div className="pt-1 flex flex-wrap items-center justify-center md:justify-start gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    document.getElementById('popular-products-section')?.scrollIntoView({
+                      behavior: 'smooth',
+                    });
+                  }}
+                  className="inline-flex items-center justify-center gap-2 bg-white hover:bg-[#F5F7FB] text-[#082B59] font-bold text-xs sm:text-sm px-6 py-3 rounded-full shadow-lg transition-all active:scale-[0.98] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#F4B942] focus:ring-offset-2 focus:ring-offset-[#082B59]"
+                >
+                  <span>Shop Now</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Right Side: Official Maa Tarini Goddess Artwork */}
+            <div className="md:col-span-5 lg:col-span-5 flex items-center justify-center">
+              <div className="relative flex items-center justify-center py-1">
+                <BrandLogo
+                  heightClassName="h-48 sm:h-60 md:h-64 lg:h-[300px]"
+                  tone="dark"
+                  className="drop-shadow-[0_10px_28px_rgba(255,150,45,0.42)]"
+                />
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Shop by Category */}
+      {/* Six Storefront Category Cards */}
       <section
         id="categories-section"
-        className="max-w-7xl mx-auto px-3 sm:px-6"
         aria-labelledby="categories-heading"
+        className="max-w-[1280px] mx-auto px-3 sm:px-6"
       >
-        <div className="flex flex-wrap items-end justify-between gap-2 mb-5">
-          <div>
-            <span className="text-xs font-semibold text-[#2563EB] uppercase tracking-wider">
-              Browse by Need
-            </span>
-            <h2
-              id="categories-heading"
-              className="text-xl sm:text-2xl font-serif font-bold text-[#173B68] mt-1"
-            >
-              Shop by Category
-            </h2>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2
+            id="categories-heading"
+            className="text-lg sm:text-xl font-serif font-bold text-[#082B59]"
+          >
+            Shop by Category
+          </h2>
           {activeCategory && (
             <button
               type="button"
               onClick={() => setCategoryFilter(null)}
-              className="text-xs text-[#2563EB] hover:underline font-semibold cursor-pointer"
+              className="text-xs text-[#0D4380] hover:text-[#082B59] hover:underline font-semibold cursor-pointer"
             >
-              Clear Category Filter &times;
+              Clear Filter &times;
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4">
-          {categories.map((cat) => {
-            const isSelected = activeCategory === cat.id;
-            const itemLabel = cat.itemCount === 1 ? '1 Item' : `${cat.itemCount} Items`;
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+          {STOREFRONT_CATEGORY_GROUPS.map((group) => {
+            const Icon = group.icon;
+            const isSelected = resolvedCategory.groupId === group.id;
+            const count = getCategoryGroupCount(group, apiCategories);
             return (
               <button
-                key={cat.id}
+                key={group.id}
                 type="button"
-                onClick={() => setCategoryFilter(isSelected ? null : cat.id)}
-                className={`p-3.5 sm:p-4 rounded-xl border text-left transition-all duration-150 flex flex-col justify-between group cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#2563EB] ${
+                onClick={() => setCategoryFilter(isSelected ? null : group.id)}
+                className={`glass-card rounded-2xl p-3.5 sm:p-4 text-left flex flex-col justify-between gap-3 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0D4380] ${
                   isSelected
-                    ? 'bg-[#EFF6FF] border-[#2563EB] shadow-xs ring-2 ring-[#2563EB]/20'
-                    : 'bg-white border-[#E2E8F0] hover:border-[#2563EB] hover:bg-[#EFF6FF]/40 hover:shadow-xs'
+                    ? '!bg-[#082B59] !text-white !border-[#F4B942] ring-2 ring-[#F4B942]/50 shadow-md'
+                    : 'hover:border-[#0D4380]/50 hover:-translate-y-0.5'
                 }`}
               >
                 <div
-                  className={`p-2 rounded-lg w-fit mb-2.5 transition-colors ${
-                    isSelected
-                      ? 'bg-[#DBEAFE]'
-                      : 'bg-[#EFF6FF] group-hover:bg-[#DBEAFE]'
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
+                    isSelected ? 'bg-white/15 text-[#F4B942]' : 'bg-[#082B59]/[0.07] text-[#082B59]'
                   }`}
                 >
-                  {getCategoryIcon(cat.iconName)}
+                  <Icon className="w-5 h-5" />
                 </div>
-                <div>
-                  <h3 className="font-semibold text-[#172033] text-xs sm:text-sm leading-snug line-clamp-2">
-                    {cat.label}
+
+                <div className="min-w-0">
+                  <h3
+                    className={`font-semibold text-xs sm:text-[13px] leading-snug line-clamp-2 ${
+                      isSelected ? 'text-white' : 'text-[#142B4D]'
+                    }`}
+                  >
+                    {group.label}
                   </h3>
-                  <span className="text-[11px] text-[#64748B] mt-1 block">{itemLabel}</span>
+                  {count > 0 && (
+                    <span
+                      className={`text-[11px] mt-1 block ${
+                        isSelected ? 'text-[#F4B942]' : 'text-[#5B6E8C]'
+                      }`}
+                    >
+                      {count} Products
+                    </span>
+                  )}
                 </div>
               </button>
             );
@@ -413,49 +420,105 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Popular Stationery Products */}
+      {/* Popular Products (6 Cards in 1 Row on Desktop) */}
+      <section
+        id="popular-products-section"
+        aria-labelledby="popular-products-heading"
+        className="max-w-[1280px] mx-auto px-3 sm:px-6"
+      >
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <div>
+            <h2
+              id="popular-products-heading"
+              className="text-lg sm:text-2xl font-serif font-bold text-[#082B59]"
+            >
+              Popular Products
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              const next = new URLSearchParams(searchParams);
+              next.delete('category');
+              next.delete('q');
+              next.set('view', 'all');
+              setSearchParams(next);
+              document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-[#082B59] text-[#082B59] hover:text-white border border-[#DFE6F0] hover:border-[#082B59] text-xs font-semibold shadow-xs transition-colors shrink-0 cursor-pointer"
+          >
+            <span>View All Products</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {productsLoading ? (
+          <div className="min-h-[180px] flex flex-col items-center justify-center gap-2 text-[#5B6E8C]">
+            <Loader2 className="w-7 h-7 animate-spin text-[#082B59]" />
+            <span className="text-xs font-medium">Loading popular products from PostgreSQL...</span>
+          </div>
+        ) : apiError ? (
+          <ErrorState title="Catalog Unavailable" message={apiError} />
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
+            {popularProducts.map((prod) => (
+              <ProductCard
+                key={prod.id}
+                product={prod}
+                variant="compact"
+                onQuickView={setSelectedProduct}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Complete Live Store Catalog (Filterable & Searchable) */}
       <section
         id="catalog-section"
-        className="max-w-7xl mx-auto px-3 sm:px-6"
+        className="max-w-[1280px] mx-auto px-3 sm:px-6"
         aria-labelledby="products-heading"
       >
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-4">
           <div>
-            <span className="text-xs font-semibold text-[#2563EB] uppercase tracking-wider">
+            <span className="text-[11px] font-semibold text-[#0D4380] uppercase tracking-wider">
               Live Store Inventory
             </span>
             <h2
               id="products-heading"
-              className="text-xl sm:text-2xl font-serif font-bold text-[#173B68] mt-1"
+              className="text-lg sm:text-2xl font-serif font-bold text-[#082B59] mt-0.5"
             >
-              Popular Stationery Products
+              {activeCategory ? resolvedCategory.label : 'All Stationery & Books'}
             </h2>
           </div>
         </div>
 
         {/* Glass Filter & Search Controls Bar */}
-        <div className="glass-panel p-3.5 sm:p-4 mb-6 space-y-3">
+        <div className="glass-panel p-3.5 sm:p-4 mb-5 space-y-3">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <SlidersHorizontal className="w-4 h-4 text-[#173B68] shrink-0" />
-              <span className="text-xs font-semibold uppercase text-[#173B68]">
-                {isLoading ? 'Loading catalog...' : `Showing ${products.length} Products`}
+              <SlidersHorizontal className="w-4 h-4 text-[#082B59] shrink-0" />
+              <span className="text-xs font-semibold uppercase text-[#082B59]">
+                {productsLoading
+                  ? 'Loading catalog...'
+                  : `Showing ${filteredProducts.length} Products`}
               </span>
               {searchQuery && (
-                <span className="text-xs bg-[#EFF6FF] text-[#173B68] px-2.5 py-0.5 rounded-full border border-[#DBEAFE] truncate max-w-full">
+                <span className="text-xs bg-[#F5F7FB] text-[#082B59] px-2.5 py-0.5 rounded-full border border-[#DFE6F0] truncate max-w-full">
                   query: &ldquo;{searchQuery}&rdquo;
                 </span>
               )}
               {activeCategory && (
-                <span className="text-xs bg-[#EFF6FF] text-[#173B68] px-2.5 py-0.5 rounded-full border border-[#DBEAFE] truncate max-w-full">
-                  category: {categories.find((c) => c.id === activeCategory)?.label || activeCategory}
+                <span className="text-xs bg-[#082B59] text-white px-2.5 py-0.5 rounded-full truncate max-w-full">
+                  {resolvedCategory.label}
                 </span>
               )}
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
               <div className="relative group">
-                <Search className="w-3.5 h-3.5 text-[#173B68] group-focus-within:text-[#2563EB] transition-colors absolute left-3 top-2.5 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-[#5B6E8C] group-focus-within:text-[#082B59] transition-colors absolute left-3 top-2.5 pointer-events-none z-10" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -470,7 +533,7 @@ export const HomePage: React.FC = () => {
                   }}
                   placeholder="Filter products by name..."
                   aria-label="Filter products by name"
-                  className="w-full sm:w-52 pl-8 pr-7 py-1.5 text-xs glass-search rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] focus:bg-white text-[#172033] placeholder-[#64748B]"
+                  className="w-full sm:w-52 pl-8 pr-7 py-1.5 text-xs glass-search rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0D4380] focus:bg-white text-[#142B4D] placeholder-[#5B6E8C]"
                 />
                 {searchQuery && (
                   <button
@@ -480,7 +543,7 @@ export const HomePage: React.FC = () => {
                       next.delete('q');
                       setSearchParams(next);
                     }}
-                    className="absolute right-2 top-1.5 text-xs text-[#64748B] hover:text-[#173B68] font-bold cursor-pointer"
+                    className="absolute right-2 top-1.5 text-xs text-[#5B6E8C] hover:text-[#082B59] font-bold cursor-pointer"
                     aria-label="Clear product filter"
                   >
                     &times;
@@ -489,14 +552,14 @@ export const HomePage: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-2 justify-between sm:justify-end">
-                <label htmlFor="sort-select" className="text-xs text-[#64748B] shrink-0">
+                <label htmlFor="sort-select" className="text-xs text-[#5B6E8C] shrink-0">
                   Sort by:
                 </label>
                 <select
                   id="sort-select"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                  className="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] text-[#172033] font-medium cursor-pointer flex-1 sm:flex-none"
+                  className="text-xs bg-white border border-[#DFE6F0] rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#0D4380] text-[#142B4D] font-medium cursor-pointer flex-1 sm:flex-none"
                 >
                   <option value="featured">Featured First</option>
                   <option value="price-low">Price: Low to High (₹)</option>
@@ -507,51 +570,53 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
 
-          {/* Consistent Category Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-[#E2E8F0] text-xs">
+          {/* Filter Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-[#DFE6F0] text-xs">
             <button
               type="button"
               onClick={() => setCategoryFilter(null)}
-              className={`px-3.5 py-1.5 rounded-full whitespace-nowrap shrink-0 font-semibold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+              className={`px-3.5 py-1.5 rounded-full whitespace-nowrap shrink-0 font-semibold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380] ${
                 !activeCategory
-                  ? 'bg-[#173B68] text-white shadow-xs'
-                  : 'bg-white text-[#173B68] border border-[#E2E8F0] hover:bg-[#DBEAFE] hover:text-[#173B68]'
+                  ? 'bg-[#082B59] text-white shadow-xs'
+                  : 'bg-white text-[#142B4D] border border-[#DFE6F0] hover:border-[#0D4380]'
               }`}
             >
               All Products
             </button>
-            {categories.map((cat) => {
-              const active = activeCategory === cat.id;
+            {STOREFRONT_CATEGORY_GROUPS.map((group) => {
+              const active = resolvedCategory.groupId === group.id;
+              const count = getCategoryGroupCount(group, apiCategories);
               return (
                 <button
-                  key={cat.id}
+                  key={group.id}
                   type="button"
-                  onClick={() => setCategoryFilter(active ? null : cat.id)}
-                  className={`px-3.5 py-1.5 rounded-full whitespace-nowrap shrink-0 font-semibold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+                  onClick={() => setCategoryFilter(active ? null : group.id)}
+                  className={`px-3.5 py-1.5 rounded-full whitespace-nowrap shrink-0 font-semibold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380] ${
                     active
-                      ? 'bg-[#173B68] text-white shadow-xs'
-                      : 'bg-white text-[#173B68] border border-[#E2E8F0] hover:bg-[#DBEAFE] hover:text-[#173B68]'
+                      ? 'bg-[#082B59] text-white shadow-xs'
+                      : 'bg-white text-[#142B4D] border border-[#DFE6F0] hover:border-[#0D4380]'
                   }`}
                 >
-                  {cat.label} ({cat.itemCount})
+                  {group.shortLabel}
+                  {count > 0 ? ` (${count})` : ''}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {isLoading ? (
-          <div className="min-h-[260px] flex flex-col items-center justify-center gap-3 text-[#64748B]">
-            <Loader2 className="w-8 h-8 animate-spin text-[#173B68]" />
+        {productsLoading ? (
+          <div className="min-h-[220px] flex flex-col items-center justify-center gap-3 text-[#5B6E8C]">
+            <Loader2 className="w-8 h-8 animate-spin text-[#082B59]" />
             <span className="text-xs font-medium">
               Fetching real-time stationery stock from PostgreSQL...
             </span>
           </div>
         ) : apiError ? (
           <ErrorState title="Catalog Unavailable" message={apiError} />
-        ) : products.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[1360px]:grid-cols-4 gap-4 sm:gap-5">
-            {products.map((prod) => (
+        ) : filteredProducts.length > 0 ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+            {filteredProducts.map((prod) => (
               <ProductCard key={prod.id} product={prod} onQuickView={setSelectedProduct} />
             ))}
           </div>
@@ -578,28 +643,28 @@ export const HomePage: React.FC = () => {
             key={section.id}
             id={section.id}
             aria-labelledby={`${section.id}-heading`}
-            className="max-w-7xl mx-auto px-3 sm:px-6"
+            className="max-w-[1280px] mx-auto px-3 sm:px-6"
           >
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
               <div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D4380] uppercase tracking-wider">
                   <Icon className="w-3.5 h-3.5" />
                   {section.eyebrow}
                 </span>
                 <h2
                   id={`${section.id}-heading`}
-                  className="text-xl sm:text-2xl font-serif font-bold text-[#173B68] mt-1"
+                  className="text-lg sm:text-2xl font-serif font-bold text-[#082B59] mt-1"
                 >
                   {section.title}
                 </h2>
-                <p className="text-xs sm:text-sm text-[#64748B] mt-1 max-w-2xl">
+                <p className="text-xs sm:text-sm text-[#5B6E8C] mt-1 max-w-2xl">
                   {section.subtitle}
                 </p>
               </div>
 
               <Link
                 to={`/services?category=${section.slug}`}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:text-[#173B68] shrink-0 self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D4380] hover:text-[#082B59] shrink-0 self-start sm:self-auto"
               >
                 <span>View all {sectionItems.length > 0 ? `(${sectionItems.length})` : ''}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -607,8 +672,8 @@ export const HomePage: React.FC = () => {
             </div>
 
             {servicesLoading ? (
-              <div className="bg-white rounded-xl border border-[#E2E8F0] p-8 flex items-center justify-center gap-2 text-xs text-[#64748B]">
-                <Loader2 className="w-4 h-4 animate-spin text-[#173B68]" />
+              <div className="bg-white rounded-xl border border-[#DFE6F0] p-8 flex items-center justify-center gap-2 text-xs text-[#5B6E8C]">
+                <Loader2 className="w-4 h-4 animate-spin text-[#082B59]" />
                 <span>Loading {section.title.toLowerCase()}...</span>
               </div>
             ) : servicesError ? (
@@ -621,39 +686,39 @@ export const HomePage: React.FC = () => {
                 onAction={() => {}}
               />
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {previewItems.map((srv) => (
                   <article
                     key={srv.id}
-                    className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 shadow-xs hover:shadow-md hover:border-[#2563EB] transition-all flex flex-col justify-between gap-4"
+                    className="bg-white rounded-2xl border border-[#DFE6F0] p-4 sm:p-5 shadow-xs hover:shadow-md hover:border-[#0D4380]/50 transition-all flex flex-col justify-between gap-4"
                   >
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-[#EFF6FF] text-[#173B68] border-[#DBEAFE]">
-                          <Icon className="w-3 h-3 text-[#2563EB]" />
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-[#F5F7FB] text-[#082B59] border-[#DFE6F0]">
+                          <Icon className="w-3 h-3 text-[#0D4380]" />
                           <span>{section.title}</span>
                         </span>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] bg-slate-100 px-2 py-0.5 rounded">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#5B6E8C] bg-[#F5F7FB] px-2 py-0.5 rounded">
                           Custom Quote
                         </span>
                       </div>
 
-                      <h3 className="font-bold text-sm sm:text-base text-[#172033] leading-snug">
+                      <h3 className="font-bold text-sm sm:text-base text-[#142B4D] leading-snug">
                         {srv.name}
                       </h3>
-                      <p className="mt-1.5 text-xs text-[#64748B] leading-relaxed line-clamp-3">
+                      <p className="mt-1.5 text-xs text-[#5B6E8C] leading-relaxed line-clamp-3">
                         {srv.description}
                       </p>
                     </div>
 
-                    <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-[#64748B] font-medium">
+                    <div className="pt-3 border-t border-[#DFE6F0] flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-[#5B6E8C] font-medium">
                         Tailored estimate
                       </span>
                       <button
                         type="button"
                         onClick={() => setSelectedService(srv)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#173B68] hover:bg-[#122F54] text-white text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer shrink-0 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#082B59] hover:bg-[#0D4380] text-white text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer shrink-0 focus:outline-none focus:ring-2 focus:ring-[#0D4380]"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>Request Quote</span>
@@ -668,16 +733,16 @@ export const HomePage: React.FC = () => {
       })}
 
       {/* Physical Store & Counter Services Banner */}
-      <section className="max-w-7xl mx-auto px-3 sm:px-6">
-        <div className="bg-[#0F294A] text-white rounded-2xl p-5 sm:p-8 border border-[#1E3A63] shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
+      <section className="max-w-[1280px] mx-auto px-3 sm:px-6">
+        <div className="bg-gradient-to-br from-[#061D40] via-[#082B59] to-[#0D4380] text-white rounded-2xl p-5 sm:p-8 border border-white/15 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
           <div className="space-y-2 max-w-xl">
-            <span className="text-xs font-mono uppercase text-[#93C5FD] font-semibold tracking-wider">
+            <span className="text-xs font-mono uppercase text-[#F4B942] font-semibold tracking-wider">
               Serving Medchal since 2020
             </span>
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-white">
               Visit Maa Tarini Stationery &amp; Book House in Medchal
             </h2>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
               Drop by for school notebooks, art supplies, spiral binding, lamination, or custom stamps. Instant UPI QR and GST invoices available at the counter.
             </p>
             <div className="pt-1">
@@ -685,13 +750,13 @@ export const HomePage: React.FC = () => {
                 href="https://share.google/pXV6b5kSFfxvo5ix6"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-start gap-1.5 text-xs text-[#DBEAFE] hover:text-white underline underline-offset-2 transition-colors"
+                className="inline-flex items-start gap-1.5 text-xs text-white/90 hover:text-[#F4B942] underline underline-offset-2 transition-colors"
               >
-                <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#60A5FA]" />
+                <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#F4B942]" />
                 <span>
                   Kandlakoya Road, Medchal, Kandlakoya, Hyderabad, Telangana – 501401, India
                 </span>
-                <ExternalLink className="w-3 h-3 shrink-0 mt-0.5 text-[#60A5FA]" />
+                <ExternalLink className="w-3 h-3 shrink-0 mt-0.5 text-[#F4B942]" />
               </a>
             </div>
           </div>
@@ -699,7 +764,7 @@ export const HomePage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               to="/services"
-              className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2"
+              className="bg-white hover:bg-[#F5F7FB] text-[#082B59] text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2"
             >
               <Printer className="w-4 h-4" />
               <span>Browse All 30 Services</span>

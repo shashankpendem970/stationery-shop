@@ -25,9 +25,9 @@ export const MockBanner: React.FC = () => {
   return (
     <aside
       aria-label="System connection notice"
-      className="bg-[#0F294A] text-slate-200 text-[11px] sm:text-xs py-1.5 px-3 sm:px-6 border-b border-[#1E3A63]"
+      className="bg-[#061D40] text-slate-200 text-[11px] sm:text-xs py-1.5 px-3 sm:px-6 border-b border-white/15"
     >
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 min-w-0">
+      <div className="max-w-[1280px] mx-auto flex items-center justify-between gap-2 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
           <span className="inline-flex items-center gap-1 bg-white/10 text-[#DBEAFE] px-2 py-0.5 rounded font-mono font-medium text-[10px] sm:text-[11px] border border-white/15 shrink-0">
             <Database className="w-3 h-3 text-[#60A5FA]" />

@@ -36,3 +36,4 @@ frontend/.env
 # PostgreSQL data directories
 postgres_data
 postgres_stationery
+backups/

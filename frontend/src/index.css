@@ -3,17 +3,16 @@
 @layer base {
   :root {
     --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    --brand-navy: #173B68;
-    --brand-navy-dark: #0F294A;
-    --brand-navy-hover: #122F54;
-    --brand-royal: #2563EB;
-    --brand-light-blue: #DBEAFE;
-    --brand-soft-blue: #EFF6FF;
-    --brand-bg: #F8FAFC;
+    --brand-navy: #082B59;
+    --brand-navy-dark: #061D40;
+    --brand-navy-secondary: #0D4380;
+    --brand-gold: #F4B942;
+    --brand-bg: #F5F7FB;
     --brand-white: #FFFFFF;
-    --brand-text: #172033;
-    --brand-text-muted: #64748B;
-    --brand-border: #E2E8F0;
+    --brand-border: #DFE6F0;
+    --brand-text: #142B4D;
+    --brand-text-muted: #5B6E8C;
+    --brand-royal: #0D4380;
     --brand-success: #15803D;
     --brand-error: #DC2626;
   }
@@ -40,43 +39,74 @@
   }
 }
 
-/* Glassmorphism surfaces with solid-background fallbacks */
+/* Deep Navy Sidebar Gradient */
+.navy-sidebar-bg {
+  background: linear-gradient(180deg, #061D40 0%, #082B59 52%, #0D4380 100%);
+}
+
+/* Subtle Glassmorphism Surfaces (with solid fallbacks) */
 .glass-surface {
   background: rgba(255, 255, 255, 0.96);
-  border-color: rgba(226, 232, 240, 0.9);
+  border-color: rgba(223, 230, 240, 0.95);
 }
 
 .glass-panel {
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  box-shadow: 0 8px 30px rgba(23, 59, 104, 0.08);
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(223, 230, 240, 0.95);
+  box-shadow: 0 10px 30px rgba(8, 43, 89, 0.06);
   border-radius: 16px;
 }
 
+.glass-card {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(223, 230, 240, 0.95);
+  box-shadow: 0 6px 20px rgba(8, 43, 89, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
 .glass-search {
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid #CBD5E1;
+  background: rgba(245, 247, 251, 0.95);
+  border: 1px solid #DFE6F0;
   transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.glass-hero-pill {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 4px 16px rgba(6, 29, 64, 0.18);
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass-surface {
-    background: rgba(255, 255, 255, 0.84);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
   }
 
   .glass-panel {
-    background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.65);
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(223, 230, 240, 0.85);
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(223, 230, 240, 0.85);
   }
 
   .glass-search {
-    background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: rgba(245, 247, 251, 0.85);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .glass-hero-pill {
+    background: rgba(255, 255, 255, 0.13);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
   }
 }
 
@@ -89,7 +119,18 @@
   scrollbar-width: none;
 }
 
-/* Subtle thin scrollbar for side navigation drawer */
+/* Subtle thin scrollbar for dark navy sidebar */
+.navy-drawer-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.navy-drawer-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.navy-drawer-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+}
+
 .drawer-scroll::-webkit-scrollbar {
   width: 6px;
 }

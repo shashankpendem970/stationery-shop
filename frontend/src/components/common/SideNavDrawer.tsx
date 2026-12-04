@@ -1,26 +1,8 @@
 import React, { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import {
-  X,
-  Home,
-  LayoutGrid,
-  PenTool,
-  NotebookPen,
-  Palette,
-  BookOpen,
-  Briefcase,
-  Printer,
-  Stamp,
-  PackageCheck,
-  User,
-  ChevronRight,
-  PanelLeftClose,
-  GraduationCap,
-  Paperclip,
-  FolderOpen,
-  Layers,
-} from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import { X, PanelLeftClose } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
+import { SIDEBAR_PRIMARY_LINKS } from '../../data/storefrontNavigation';
 
 interface DesktopSidebarProps {
   tabletOpen: boolean;
@@ -32,39 +14,6 @@ interface MobileNavDrawerProps {
   onClose: () => void;
 }
 
-interface NavItem {
-  label: string;
-  to: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
-const SHOP_LINKS: NavItem[] = [
-  { label: 'Home', to: '/', icon: Home },
-  { label: 'All Products', to: '/?view=all', icon: LayoutGrid },
-];
-
-const CATEGORY_LINKS: NavItem[] = [
-  { label: 'Writing Instruments', to: '/?category=writing-instruments', icon: PenTool },
-  { label: 'Notebooks & Registers', to: '/?category=notebooks-registers', icon: NotebookPen },
-  { label: 'Art & Craft', to: '/?category=art-craft', icon: Palette },
-  { label: 'Paper Products', to: '/?category=paper-products', icon: BookOpen },
-  { label: 'School Supplies', to: '/?category=school-supplies', icon: GraduationCap },
-  { label: 'Office Supplies', to: '/?category=office-supplies', icon: Briefcase },
-  { label: 'Adhesives & Tapes', to: '/?category=adhesives-tapes', icon: Paperclip },
-  { label: 'Files & Folders', to: '/?category=files-folders', icon: FolderOpen },
-  { label: 'Lamination Supplies', to: '/?category=lamination-supplies', icon: Layers },
-];
-
-const SERVICE_LINKS: NavItem[] = [
-  { label: 'Printing Services', to: '/services?category=printing-services', icon: Printer },
-  { label: 'Stamp Services', to: '/services?category=stamps-seals', icon: Stamp },
-];
-
-const ACCOUNT_LINKS: NavItem[] = [
-  { label: 'My Orders', to: '/orders', icon: PackageCheck },
-  { label: 'My Account', to: '/account', icon: User },
-];
-
 interface SideNavContentProps {
   onNavigate?: () => void;
   closeButton?: React.ReactNode;
@@ -72,7 +21,6 @@ interface SideNavContentProps {
 
 const SideNavContent: React.FC<SideNavContentProps> = ({ onNavigate, closeButton }) => {
   const location = useLocation();
-  const { user, isAuthenticated } = useAuth();
 
   const isLinkActive = (to: string): boolean => {
     const [targetPath, targetSearch] = to.split('?');
@@ -100,105 +48,74 @@ const SideNavContent: React.FC<SideNavContentProps> = ({ onNavigate, closeButton
     return currentCategory === targetCategory;
   };
 
-  const renderSection = (title: string, items: NavItem[]) => (
-    <div className="py-3 border-b border-[#E2E8F0] last:border-b-0">
-      <h3 className="px-4 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-        {title}
-      </h3>
-      <ul className="space-y-0.5">
-        {items.map((item) => {
-          const Icon = item.icon;
-          const active = isLinkActive(item.to);
-          return (
-            <li key={item.to}>
-              <Link
-                to={item.to}
-                onClick={onNavigate}
-                aria-current={active ? 'page' : undefined}
-                className={`group flex items-center justify-between gap-2.5 px-4 py-2 text-[13px] transition-colors border-l-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2563EB] ${
-                  active
-                    ? 'bg-[#EFF6FF] text-[#2563EB] font-semibold border-[#2563EB]'
-                    : 'text-[#172033] hover:bg-[#DBEAFE]/60 hover:text-[#173B68] border-transparent font-medium'
-                }`}
-              >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <Icon
-                    className={`w-4 h-4 shrink-0 transition-colors ${
-                      active ? 'text-[#2563EB]' : 'text-[#64748B] group-hover:text-[#173B68]'
-                    }`}
-                  />
-                  <span className="truncate">{item.label}</span>
-                </span>
-                <ChevronRight
-                  className={`w-3.5 h-3.5 shrink-0 transition-transform ${
-                    active
-                      ? 'text-[#2563EB]'
-                      : 'text-slate-300 group-hover:text-[#173B68] group-hover:translate-x-0.5'
-                  }`}
-                />
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-
   return (
-    <div className="flex flex-col h-full bg-transparent">
-      {/* Brand Header */}
-      <div className="bg-[#173B68] text-white px-4 py-3.5 flex items-center justify-between gap-2 shrink-0 border-b border-[#1E4B82]">
+    <div className="flex flex-col h-full navy-sidebar-bg text-white select-none">
+      {/* Brand Identity Header */}
+      <div className="relative px-4 pt-5 pb-4 border-b border-white/15 shrink-0">
+        {closeButton && <div className="absolute top-3 right-3 z-10">{closeButton}</div>}
+
         <Link
           to="/"
           onClick={onNavigate}
-          className="flex items-center gap-2.5 min-w-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-lg"
+          className="flex flex-col items-center text-center gap-2 min-w-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B942] rounded-xl py-0.5"
         >
-          <div className="w-10 h-10 rounded-xl overflow-hidden bg-white border border-white/25 shrink-0 shadow-xs p-0.5">
-            <img
-              src="/images/maa-tarini-logo.png"
-              alt="Maa Tarini Stationery & Book House"
-              className="w-full h-full object-contain"
-            />
-          </div>
-          <div className="min-w-0">
-            <span className="font-serif text-lg font-bold tracking-tight text-white block truncate group-hover:text-[#DBEAFE] transition-colors">
+          <BrandLogo
+            heightClassName="h-[76px]"
+            tone="dark"
+            className="transition-transform duration-200 group-hover:scale-[1.03]"
+          />
+          <div className="min-w-0 w-full space-y-0.5">
+            <span className="font-serif text-[19px] font-bold tracking-tight text-white block leading-tight group-hover:text-[#F4B942] transition-colors">
               Maa Tarini
             </span>
-            <span className="text-[10px] text-[#DBEAFE] font-medium block truncate tracking-wide">
+            <span className="text-[11px] text-white/85 font-medium block leading-snug tracking-wide">
               Stationery &amp; Book House
             </span>
+            <span className="block w-10 h-[2px] bg-[#F4B942]/80 rounded-full mx-auto mt-1.5" />
           </div>
         </Link>
-
-        {closeButton}
-      </div>
-
-      {/* Greeting Bar */}
-      <div className="px-4 py-2 bg-[#EFF6FF] border-b border-[#DBEAFE] text-[11px] text-[#173B68] flex items-center justify-between gap-2 shrink-0">
-        <span className="truncate font-medium">
-          {isAuthenticated ? `Hello, ${user?.name}` : 'Welcome, Stationery Shopper'}
-        </span>
-        {!isAuthenticated && (
-          <Link
-            to="/login"
-            onClick={onNavigate}
-            className="text-[#2563EB] hover:underline font-semibold shrink-0"
-          >
-            Sign in
-          </Link>
-        )}
       </div>
 
       {/* Scrollable Navigation Links */}
       <nav
         aria-label="Storefront Sidebar Navigation"
-        className="flex-1 overflow-y-auto drawer-scroll py-1"
+        className="flex-1 overflow-y-auto navy-drawer-scroll px-2.5 py-3 space-y-1"
       >
-        {renderSection('Browse Store', SHOP_LINKS)}
-        {renderSection('Shop by Category', CATEGORY_LINKS)}
-        {renderSection('Workshop Services', SERVICE_LINKS)}
-        {renderSection('Customer', ACCOUNT_LINKS)}
+        {SIDEBAR_PRIMARY_LINKS.map((item) => {
+          const Icon = item.icon;
+          const active = isLinkActive(item.to);
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              onClick={onNavigate}
+              aria-current={active ? 'page' : undefined}
+              className={`group flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all border focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B942] ${
+                active
+                  ? 'bg-white/16 text-white font-semibold border-[#F4B942]/45 shadow-xs backdrop-blur-sm'
+                  : 'text-white/85 hover:bg-white/10 hover:text-white border-transparent font-medium'
+              }`}
+            >
+              <Icon
+                className={`w-4 h-4 shrink-0 transition-colors ${
+                  active ? 'text-[#F4B942]' : 'text-white/75 group-hover:text-[#F4B942]'
+                }`}
+              />
+              <span className="truncate">{item.label}</span>
+            </Link>
+          );
+        })}
       </nav>
+
+      {/* Bottom Store Motto */}
+      <div className="px-4 py-3.5 border-t border-white/15 shrink-0 text-center bg-[#061D40]/60">
+        <p className="font-serif italic text-[12px] text-white/95 leading-snug tracking-wide">
+          Quality Products...
+          <br />
+          Better Tomorrow...
+        </p>
+        <span className="block w-12 h-[2px] bg-[#F4B942] rounded-full mx-auto mt-2" />
+      </div>
     </div>
   );
 };
@@ -208,25 +125,49 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   onCloseTablet,
 }) => {
   return (
-    <aside
-      aria-label="Primary Navigation Sidebar"
-      className={`${
-        tabletOpen ? 'hidden md:flex md:w-[252px]' : 'hidden'
-      } lg:flex lg:w-[256px] xl:w-[264px] shrink-0 flex-col border-r border-[#E2E8F0] glass-surface sticky top-0 h-screen z-30 shadow-xs`}
-    >
-      <SideNavContent
-        closeButton={
-          <button
-            type="button"
-            onClick={onCloseTablet}
-            aria-label="Collapse navigation sidebar"
-            className="lg:hidden p-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-white/15 transition-colors shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-          >
-            <PanelLeftClose className="w-5 h-5" />
-          </button>
-        }
-      />
-    </aside>
+    <>
+      {/* Fixed Desktop Sidebar (lg+: 210px wide) */}
+      <aside
+        aria-label="Primary Navigation Sidebar"
+        className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:w-[210px] flex-col z-30 border-r border-white/10 shadow-[4px_0_24px_rgba(6,29,64,0.18)]"
+      >
+        <SideNavContent />
+      </aside>
+
+      {/* Collapsible Tablet Drawer Sidebar (768px-1023px) */}
+      <div
+        className={`hidden md:block lg:hidden fixed inset-0 z-50 transition-opacity duration-200 ${
+          tabletOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+        aria-hidden={!tabletOpen}
+      >
+        <div
+          onClick={onCloseTablet}
+          className="absolute inset-0 bg-[#061D40]/55 backdrop-blur-[2px]"
+          aria-label="Close tablet navigation overlay"
+        />
+        <aside
+          aria-label="Tablet Navigation Sidebar"
+          className={`relative w-[224px] h-full shadow-2xl transform transition-transform duration-200 ease-out ${
+            tabletOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          <SideNavContent
+            onNavigate={onCloseTablet}
+            closeButton={
+              <button
+                type="button"
+                onClick={onCloseTablet}
+                aria-label="Collapse navigation sidebar"
+                className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B942]"
+              >
+                <PanelLeftClose className="w-4 h-4" />
+              </button>
+            }
+          />
+        </aside>
+      </div>
+    </>
   );
 };
 
@@ -260,16 +201,16 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
       {/* Dark Navy Transparent Overlay */}
       <div
         onClick={onClose}
-        className="absolute inset-0 bg-[#0F294A]/55 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-[#061D40]/60 backdrop-blur-[2px]"
         aria-label="Close navigation menu overlay"
       />
 
-      {/* Slide-out Glass Drawer Panel */}
+      {/* Slide-out Navy Drawer Panel */}
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Mobile Navigation Drawer"
-        className={`relative w-[280px] max-w-[85vw] h-full glass-surface shadow-2xl transform transition-transform duration-200 ease-out ${
+        className={`relative w-[240px] max-w-[82vw] h-full shadow-2xl transform transition-transform duration-200 ease-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -280,7 +221,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
               type="button"
               onClick={onClose}
               aria-label="Close navigation menu"
-              className="p-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-white/15 transition-colors shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition-colors shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B942]"
             >
               <X className="w-5 h-5" />
             </button>

@@ -1,29 +1,27 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Phone, Clock, ShieldCheck, Printer, Stamp, BookMarked, ExternalLink } from 'lucide-react';
-import { CATEGORIES_LIST } from '../../data/mockData';
+import { STOREFRONT_CATEGORY_GROUPS } from '../../data/storefrontNavigation';
+import { BrandLogo } from './BrandLogo';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-[#0F294A] text-slate-300 pt-10 sm:pt-12 pb-8 border-t border-[#1E3A63]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-[#1E3A63]">
+    <footer className="bg-[#061D40] text-slate-300 pt-10 sm:pt-12 pb-8 border-t border-white/15">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/15">
           {/* Shop Information */}
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl overflow-hidden shadow-md border border-white/20 bg-white shrink-0 p-0.5">
-                <img
-                  src="/images/maa-tarini-logo.png"
-                  alt="Maa Tarini Stationery & Book House"
-                  className="w-full h-full object-contain"
-                  loading="lazy"
-                />
-              </div>
+              <BrandLogo
+                heightClassName="h-16 sm:h-18"
+                tone="dark"
+                loading="lazy"
+              />
               <div className="min-w-0">
                 <span className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-white block">
                   Maa Tarini
                 </span>
-                <span className="text-[10px] text-[#DBEAFE] font-mono tracking-wider uppercase">
+                <span className="text-[10px] text-[#F4B942] font-mono tracking-wider uppercase">
                   Stationery &amp; Book House
                 </span>
               </div>
@@ -67,11 +65,11 @@ export const Footer: React.FC = () => {
               Shop by Category
             </h4>
             <ul className="space-y-2 text-xs sm:text-sm">
-              {CATEGORIES_LIST.slice(0, 6).map((cat) => (
+              {STOREFRONT_CATEGORY_GROUPS.map((cat) => (
                 <li key={cat.id}>
                   <Link
                     to={`/?category=${cat.id}`}
-                    className="text-slate-300 hover:text-[#93C5FD] transition-colors inline-block py-0.5"
+                    className="text-slate-300 hover:text-[#F4B942] transition-colors inline-block py-0.5"
                   >
                     {cat.label}
                   </Link>
@@ -161,6 +159,9 @@ export const Footer: React.FC = () => {
                 </Link>
                 <Link to="/services" className="text-[#93C5FD] hover:text-white hover:underline">
                   Request Quote
+                </Link>
+                <Link to="/pricing" className="text-[#93C5FD] hover:text-white hover:underline">
+                  Pricing
                 </Link>
                 <Link to="/login" className="text-[#93C5FD] hover:text-white hover:underline">
                   Sign In

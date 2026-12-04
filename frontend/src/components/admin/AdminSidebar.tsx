@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   X
 } from 'lucide-react';
+import { BrandLogo } from '../common/BrandLogo';
 
 interface AdminSidebarProps {
   isOpen: boolean;
@@ -57,33 +58,32 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 max-w-[85vw] bg-slate-900 text-slate-300 flex flex-col border-r border-slate-800 transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 max-w-[85vw] bg-[#0F294A] text-slate-200 flex flex-col border-r border-[#1E3A63] transition-transform duration-200 lg:static lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Sidebar Header */}
-        <div className="p-5 border-b border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl overflow-hidden shadow-md border border-slate-700/80 bg-amber-50 shrink-0">
-              <img
-                src="/images/maa-tarini-logo.png"
-                alt="Maa Tarini Xerox and Stationery"
-                className="w-full h-full object-contain"
-              />
-            </div>
-            <div>
-              <span className="font-serif text-lg font-bold text-white tracking-tight">
+        <div className="p-4 bg-gradient-to-br from-[#0B1F3A] via-[#0F294A] to-[#173B68] border-b border-white/15 flex items-center justify-between gap-2">
+          <Link to="/admin" onClick={onClose} className="flex items-center gap-3 min-w-0 group">
+            <BrandLogo
+              heightClassName="h-14"
+              tone="dark"
+              alt="Maa Tarini Stationery & Book House"
+              className="group-hover:scale-[1.03] transition-transform"
+            />
+            <div className="min-w-0">
+              <span className="font-serif text-lg font-bold text-white tracking-tight block truncate">
                 Maa Tarini ERP
               </span>
-              <p className="text-[10px] text-indigo-400 font-mono uppercase tracking-wider">
+              <p className="text-[10px] text-[#93C5FD] font-mono uppercase tracking-wider truncate">
                 Store Operations
               </p>
             </div>
-          </div>
+          </Link>
           <button
             type="button"
             onClick={onClose}
-            className="lg:hidden text-slate-400 hover:text-white p-1 rounded-md"
+            className="lg:hidden text-slate-300 hover:text-white p-1 rounded-md shrink-0"
             aria-label="Close sidebar"
           >
             <X className="w-5 h-5" />
@@ -112,8 +112,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
                 className={({ isActive }) =>
                   `flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
                     isActive
-                      ? 'bg-indigo-600 text-white shadow-sm font-semibold'
-                      : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                      ? 'bg-[#2563EB] text-white shadow-sm font-semibold'
+                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
                   }`
                 }
               >
@@ -122,7 +122,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
                   <span>{item.label}</span>
                 </div>
                 {item.badge && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-indigo-300 border border-slate-700">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-[#DBEAFE] border border-white/15">
                     {item.badge}
                   </span>
                 )}
@@ -132,10 +132,10 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
         </nav>
 
         {/* Back to Customer Storefront Button */}
-        <div className="p-4 border-t border-slate-800">
+        <div className="p-4 border-t border-[#1E3A63]">
           <Link
             to="/"
-            className="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
+            className="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-medium border border-white/15 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Switch to Customer Store</span>

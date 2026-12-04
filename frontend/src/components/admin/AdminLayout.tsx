@@ -6,6 +6,7 @@ import { AdminHeader } from './AdminHeader';
 import { MockBanner } from '../common/MockBanner';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../common/Button';
+import { BrandLogo } from '../common/BrandLogo';
 
 export const AdminLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -26,9 +27,14 @@ export const AdminLayout: React.FC = () => {
   if (!isAdmin) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-6 text-center space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
-            <ShieldAlert className="w-6 h-6" />
+        <div className="max-w-md w-full glass-panel bg-white/95 rounded-2xl border border-[#E2E8F0] shadow-sm p-6 text-center space-y-4">
+          <BrandLogo
+            heightClassName="h-16"
+            tone="light"
+            className="mx-auto"
+          />
+          <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+            <ShieldAlert className="w-5 h-5" />
           </div>
           <div>
             <h2 className="text-lg font-bold text-slate-900">Admin Authentication Required</h2>

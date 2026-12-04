@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { MOCK_ORDERS, MOCK_INVENTORY, MOCK_REPORTS } from '../../data/mockData';
 import { Button } from '../../components/common/Button';
+import { BrandLogo } from '../../components/common/BrandLogo';
 
 export const AdminDashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -23,14 +24,20 @@ export const AdminDashboardPage: React.FC = () => {
     <div className="space-y-6">
       
       {/* Page Title & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Store Performance Overview
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Real-time retail counter activity, incoming web orders, and inventory health.
-          </p>
+      <div className="glass-panel bg-white/85 border border-[#DBEAFE] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <BrandLogo
+            heightClassName="h-12 sm:h-14"
+            tone="light"
+          />
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl font-bold text-[#173B68] tracking-tight leading-snug">
+              Store Performance Overview
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Real-time retail counter activity, incoming web orders, and inventory health.
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

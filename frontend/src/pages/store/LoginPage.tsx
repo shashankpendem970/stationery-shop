@@ -19,6 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { authApi, ApiError } from '../../api/client';
 import { Button } from '../../components/common/Button';
+import { BrandLogo } from '../../components/common/BrandLogo';
 
 type OtpStep = 'email' | 'verify' | 'register';
 
@@ -238,13 +239,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       <div className="max-w-md w-full space-y-6">
         {/* Branding Header */}
         <div className="text-center space-y-3">
-          <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-[#DBEAFE] shadow-md mx-auto bg-white p-1">
-            <img
-              src="/images/maa-tarini-logo.png"
-              alt="Maa Tarini Stationery & Book House"
-              className="w-full h-full object-contain"
-            />
-          </div>
+          <BrandLogo
+            heightClassName="h-24 sm:h-28"
+            tone="light"
+            className="mx-auto"
+          />
           <div>
             <h1 className="text-2xl font-serif font-bold text-[#173B68]">{heading}</h1>
             <p className="text-xs sm:text-sm text-[#64748B] mt-1">{subtitle}</p>
