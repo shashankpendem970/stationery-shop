@@ -257,4 +257,181 @@ export interface UpdateEnquiryQuotePayload {
   adminNotes?: string | null;
 }
 
+// =============================================================
+// Digital Printing Order Management System Types
+// =============================================================
+
+export type PrintingOrderType = 'DOCUMENT_PRINTING' | 'MINI_XEROX_PHOTOS';
+export type PrintingColorMode = 'BW' | 'COLOUR' | 'MIXED';
+export type PrintingPaperSize = 'A4' | 'A3' | 'LETTER';
+export type PrintingSide = 'SINGLE_SIDED' | 'DOUBLE_SIDED';
+export type PrintingBinding = 'NONE' | 'SPIRAL' | 'THERMAL';
+
+export type PrintingOrderStatus =
+  | 'PENDING_REVIEW'
+  | 'ACCEPTED'
+  | 'PAYMENT_PENDING'
+  | 'PAID'
+  | 'PRINTING_IN_PROGRESS'
+  | 'READY_FOR_COLLECTION'
+  | 'COMPLETED'
+  | 'REJECTED'
+  | 'CANCELLED';
+
+export type PrintingPaymentMethod = 'COUNTER_CASH' | 'UPI' | 'CARD';
+export type PrintingPaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
+
+export interface PrintingPricingConfig {
+  id: string;
+  key: string;
+  bwPerPageA4: number;
+  colourPerPageA4: number;
+  mixedPerPageA4: number;
+  a3BwPerPage: number;
+  a3ColourPerPage: number;
+  a3MixedPerPage: number;
+  letterBwPerPage: number;
+  letterColourPerPage: number;
+  letterMixedPerPage: number;
+  miniXeroxPhotoPerUnit: number;
+  doubleSidedDiscountPercent: number;
+  spiralBindingCharge: number;
+  thermalBindingCharge: number;
+  laminationCharge: number;
+  stickFileCharge: number;
+  urgentPriorityCharge: number;
+  bulkDiscountThresholdPages: number;
+  bulkDiscountPercent: number;
+  maxFileSizeMb: number;
+  maxFilesPerOrder: number;
+  updatedAt?: string;
+}
+
+export interface PrintingPriceBreakdown {
+  totalPages: number;
+  copies: number;
+  totalPrintedPages: number;
+  baseRatePerPage: number;
+  effectiveRatePerPage: number;
+  grossPrintingCharges: number;
+  doubleSidedSavings: number;
+  printingCharges: number;
+  bulkDiscountApplied: boolean;
+  bulkDiscountPercent: number;
+  bulkDiscountAmount: number;
+  bindingCharge: number;
+  laminationCharge: number;
+  stickFileCharge: number;
+  urgentCharge: number;
+  additionalCharges: number;
+  estimatedTotal: number;
+  requiresStaffReview: boolean;
+  reviewReason: string | null;
+}
+
+export interface StagedPrintingDocument {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  extension: string;
+  sizeBytes: number;
+  detectedPages: number | null;
+  pageCount: number;
+  pageCountSource: 'AUTO_PDF' | 'IMAGE_SINGLE' | 'MANUAL';
+  uploadToken: string;
+  createdAt?: string;
+}
+
+export interface PrintingOrderDocument {
+  id: string;
+  orderId: string;
+  originalName: string;
+  mimeType: string;
+  extension: string;
+  sizeBytes: number;
+  detectedPages: number | null;
+  pageCount: number;
+  pageCountSource: 'AUTO_PDF' | 'IMAGE_SINGLE' | 'MANUAL';
+  createdAt: string;
+}
+
+export interface PrintingOrderStatusHistoryItem {
+  id: string;
+  fromStatus: PrintingOrderStatus | null;
+  toStatus: PrintingOrderStatus;
+  note: string | null;
+  changedByUserId: string | null;
+  changedByName: string | null;
+  createdAt: string;
+}
+
+export interface PrintingOrder {
+  id: string;
+  orderNumber: string;
+  userId: string;
+  customerId: string | null;
+  orderType: PrintingOrderType;
+  copies: number;
+  totalPages: number;
+  colorMode: PrintingColorMode;
+  paperSize: PrintingPaperSize;
+  printingSide: PrintingSide;
+  binding: PrintingBinding;
+  lamination: boolean;
+  stickFile: boolean;
+  urgentPriority: boolean;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  instructions: string | null;
+  fulfilmentMethod: string;
+  printingCharges: number;
+  additionalCharges: number;
+  bulkDiscountAmount: number;
+  estimatedTotal: number;
+  confirmedTotal: number | null;
+  effectiveTotal: number;
+  isPriceConfirmed: boolean;
+  requiresStaffReview: boolean;
+  pricingSnapshot: PrintingPriceBreakdown;
+  status: PrintingOrderStatus;
+  allowedNextStatuses: PrintingOrderStatus[];
+  canAdjustPrice: boolean;
+  rejectionReason: string | null;
+  adminNotes: string | null;
+  paymentMethod: PrintingPaymentMethod;
+  paymentStatus: PrintingPaymentStatus;
+  paymentReference: string | null;
+  paidAt: string | null;
+  readyAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  documents: PrintingOrderDocument[];
+  statusHistory: PrintingOrderStatusHistoryItem[];
+}
+
+export interface CreatePrintingOrderPayload {
+  idempotencyKey?: string;
+  orderType: PrintingOrderType;
+  copies: number;
+  colorMode: PrintingColorMode;
+  paperSize: PrintingPaperSize;
+  printingSide: PrintingSide;
+  binding: PrintingBinding;
+  lamination: boolean;
+  stickFile: boolean;
+  urgentPriority: boolean;
+  customerName: string;
+  customerPhone: string;
+  instructions?: string;
+  paymentMethod: PrintingPaymentMethod;
+  documents: Array<{
+    documentId: string;
+    uploadToken: string;
+    pageCount?: number;
+  }>;
+}
+
+
 

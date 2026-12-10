@@ -96,7 +96,7 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2.5 text-xs sm:text-sm">
               <li>
                 <Link
-                  to="/services?category=printing-services"
+                  to="/printing-binding?category=printing-services"
                   className="inline-flex items-center gap-2 text-slate-300 hover:text-[#93C5FD] transition-colors"
                 >
                   <Printer className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" />
@@ -114,7 +114,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link
-                  to="/services?category=binding-services"
+                  to="/printing-binding?category=binding-services"
                   className="inline-flex items-center gap-2 text-slate-300 hover:text-[#93C5FD] transition-colors"
                 >
                   <BookMarked className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" />
@@ -123,11 +123,11 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link
-                  to="/services#assisted-services"
+                  to="/online-services"
                   className="inline-flex items-center gap-2 text-slate-300 hover:text-[#F4B942] transition-colors"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-[#F4B942] shrink-0" />
-                  <span>Passport, PAN, Jobs &amp; EPFO</span>
+                  <span>Online Services (Passport, PAN, EPFO)</span>
                 </Link>
               </li>
               <li>
@@ -176,7 +176,7 @@ export const Footer: React.FC = () => {
                 <Link to="/cart" className="text-[#93C5FD] hover:text-white hover:underline">
                   Shopping Cart
                 </Link>
-                <Link to="/services" className="text-[#93C5FD] hover:text-white hover:underline">
+                <Link to="/printing-binding" className="text-[#93C5FD] hover:text-white hover:underline">
                   Request Quote
                 </Link>
                 <Link to="/pricing" className="text-[#93C5FD] hover:text-white hover:underline">

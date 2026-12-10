@@ -37,3 +37,4 @@ frontend/.env
 postgres_data
 postgres_stationery
 backups/
+backend/storage/

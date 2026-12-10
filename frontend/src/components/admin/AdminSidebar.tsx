@@ -6,6 +6,7 @@ import {
   Briefcase,
   Boxes, 
   ShoppingCart, 
+  Printer,
   Receipt, 
   Truck, 
   BarChart3, 
@@ -37,6 +38,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
 
   const navItems = [
     { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/admin/printing-orders', label: 'Printing Orders', icon: Printer, badge: 'Live' },
     { to: '/admin/products', label: 'Product Management', icon: Package },
     { to: '/admin/services', label: 'Service Management', icon: Briefcase, badge: '30' },
     { to: '/admin/inventory', label: 'Stock & Inventory', icon: Boxes, badge: '2 Low' },

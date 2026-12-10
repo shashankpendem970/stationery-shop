@@ -5,13 +5,16 @@ import { Footer } from '../common/Footer';
 import { MockBanner } from '../common/MockBanner';
 import { DesktopSidebar, MobileNavDrawer } from '../common/SideNavDrawer';
 import { MobileBottomNav } from '../common/MobileBottomNav';
+import { FloatingWhatsAppButton } from './FloatingWhatsAppButton';
+import { StoreNavigationProvider } from '../../context/StoreNavigationContext';
 
 export const StoreLayout: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [tabletSidebarOpen, setTabletSidebarOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#F5F7FB] font-sans text-[#142B4D]">
+    <StoreNavigationProvider>
+      <div className="min-h-screen bg-[#F5F7FB] font-sans text-[#142B4D]">
       {/* Fixed Desktop (210px) & Collapsible Tablet Left Sidebar */}
       <DesktopSidebar
         tabletOpen={tabletSidebarOpen}
@@ -42,6 +45,10 @@ export const StoreLayout: React.FC = () => {
 
       {/* Fixed Mobile Bottom Navigation Bar */}
       <MobileBottomNav />
-    </div>
+
+      {/* Floating WhatsApp Enquiry Button */}
+      <FloatingWhatsAppButton />
+      </div>
+    </StoreNavigationProvider>
   );
 };

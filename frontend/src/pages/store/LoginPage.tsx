@@ -72,7 +72,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const navigateAfterAuth = (role: string) => {
     if (redirectPath) {
       navigate(redirectPath);
-    } else if (role === 'ADMIN') {
+    } else if (role === 'ADMIN' || role === 'CASHIER') {
       navigate('/admin');
     } else {
       navigate('/');
@@ -223,7 +223,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       if (ok) {
         if (redirectPath) {
           navigate(redirectPath);
-        } else if (staffEmail.includes('admin') || staffEmail.includes('manager')) {
+        } else if (
+          staffEmail.includes('admin') ||
+          staffEmail.includes('manager') ||
+          staffEmail.includes('cashier')
+        ) {
           navigate('/admin');
         } else {
           navigate('/');

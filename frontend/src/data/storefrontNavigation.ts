@@ -8,11 +8,14 @@ import {
   Briefcase,
   FolderOpen,
   Printer,
+  Stamp,
+  Globe,
+  PackageCheck,
+  User,
+  ShoppingCart,
   Info,
   PhoneCall,
   Layers,
-  IndianRupee,
-  Landmark,
 } from 'lucide-react';
 import type { ApiCategory } from '../api/client';
 
@@ -104,14 +107,12 @@ export interface SidebarNavEntry {
 export const SIDEBAR_PRIMARY_LINKS: SidebarNavEntry[] = [
   { label: 'Home', to: '/', icon: Home },
   { label: 'All Products', to: '/?view=all', icon: LayoutGrid },
-  { label: 'Books & Education', to: '/?category=books-paper-educational-supplies', icon: BookOpen },
-  { label: 'Writing Supplies', to: '/?category=writing-supplies', icon: PenTool },
-  { label: 'Art, Craft & Drawing', to: '/?category=art-craft-drawing', icon: Palette },
-  { label: 'Office Supplies', to: '/?category=office-supplies-tools', icon: Briefcase },
-  { label: 'Files & Accessories', to: '/?category=files-id-products-accessories', icon: FolderOpen },
-  { label: 'Our Services', to: '/services', icon: Printer },
-  { label: 'Online Assistance', to: '/services#assisted-services', icon: Landmark },
-  { label: 'Pricing', to: '/pricing', icon: IndianRupee },
+  { label: 'Printing & Binding', to: '/printing-binding', icon: Printer },
+  { label: 'Stamps & Seals', to: '/services?category=stamps-seals', icon: Stamp },
+  { label: 'Online Services', to: '/online-services', icon: Globe },
+  { label: 'My Orders', to: '/orders', icon: PackageCheck },
+  { label: 'My Account', to: '/account', icon: User },
+  { label: 'Cart', to: '/cart', icon: ShoppingCart },
   { label: 'About Us', to: '/about', icon: Info },
   { label: 'Contact Us', to: '/contact', icon: PhoneCall },
 ];

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useSearchParams, useLocation } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   Stamp,
   Printer,
@@ -11,40 +11,158 @@ import {
   Send,
   Loader2,
   HelpCircle,
-  Building2,
   SlidersHorizontal,
 } from 'lucide-react';
-import type { Service, ServiceCategory } from '../../types';
+import type { Service } from '../../types';
 import { servicesApi } from '../../api/client';
 import { ServiceEnquiryModal } from '../../components/store/ServiceEnquiryModal';
-import { AssistedServicesSection } from '../../components/store/AssistedServicesSection';
 import { EmptyState } from '../../components/common/StateView';
+import { PrintingOrderPage } from './PrintingOrderPage';
+
+type UnifiedCategoryFilter = 'all' | 'printing-services' | 'binding-services';
+
+interface ServiceSectionBlockProps {
+  id: string;
+  title: string;
+  subtitle: string;
+  icon: React.ComponentType<{ className?: string }>;
+  items: Service[];
+  onRequestQuote: (service: Service) => void;
+}
+
+const getCategoryIcon = (slug?: string) => {
+  switch (slug) {
+    case 'stamps-seals':
+      return <Stamp className="w-4 h-4" />;
+    case 'printing-services':
+      return <Printer className="w-4 h-4" />;
+    case 'binding-services':
+      return <BookMarked className="w-4 h-4" />;
+    default:
+      return <Sparkles className="w-4 h-4" />;
+  }
+};
+
+const ServiceCard: React.FC<{
+  service: Service;
+  onRequestQuote: (service: Service) => void;
+}> = ({ service, onRequestQuote }) => (
+  <article className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs hover:shadow-md hover:border-[#93C5FD] transition-all duration-200 flex flex-col justify-between p-5 group">
+    <div>
+      {/* Header: Category Badge & Custom Quoted Pill */}
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#173B68] group-hover:bg-[#DBEAFE] transition-colors">
+          {getCategoryIcon(service.categorySlug)}
+          <span>{service.categoryName || 'Service'}</span>
+        </span>
+        <span className="text-[10px] font-bold uppercase tracking-wider text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded border border-[#DBEAFE] shrink-0">
+          Custom Quoted
+        </span>
+      </div>
+
+      {/* Service Title */}
+      <h3 className="text-base font-bold text-[#172033] group-hover:text-[#173B68] transition-colors leading-snug">
+        {service.name}
+      </h3>
+
+      {/* Description */}
+      <p className="mt-2 text-xs text-[#64748B] leading-relaxed line-clamp-3">
+        {service.description}
+      </p>
+    </div>
+
+    {/* Card Footer */}
+    <div className="mt-5 pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2.5">
+      <div className="text-[11px] text-[#64748B] font-medium">
+        <span>Tailored pricing</span>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => onRequestQuote(service)}
+        className="flex items-center gap-1.5 bg-[#173B68] hover:bg-[#102A4C] active:scale-95 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition-all shadow-xs cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+      >
+        <Send className="w-3.5 h-3.5" />
+        <span>Request Quote</span>
+      </button>
+    </div>
+  </article>
+);
+
+const ServiceSectionBlock: React.FC<ServiceSectionBlockProps> = ({
+  id,
+  title,
+  subtitle,
+  icon: Icon,
+  items,
+  onRequestQuote,
+}) => (
+  <section id={id} aria-labelledby={`${id}-heading`} className="space-y-4">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="w-10 h-10 rounded-xl bg-[#082B59] text-[#F4B942] flex items-center justify-center shrink-0 shadow-xs">
+          <Icon className="w-5 h-5" />
+        </div>
+        <div className="min-w-0">
+          <h2
+            id={`${id}-heading`}
+            className="text-xl sm:text-2xl font-serif font-bold text-[#082B59] leading-tight"
+          >
+            {title}
+          </h2>
+          <p className="text-xs sm:text-sm text-[#5B6E8C] mt-0.5">{subtitle}</p>
+        </div>
+      </div>
+
+      <span className="inline-flex items-center self-start sm:self-center px-3 py-1 rounded-full text-xs font-semibold bg-[#EFF6FF] text-[#173B68] border border-[#DBEAFE] shrink-0">
+        {items.length} {items.length === 1 ? 'Service' : 'Services'}
+      </span>
+    </div>
+
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {items.map((service) => (
+        <ServiceCard key={service.id} service={service} onRequestQuote={onRequestQuote} />
+      ))}
+    </div>
+  </section>
+);
 
 export const ServicesPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const isStampsView = searchParams.get('category') === 'stamps-seals';
+
+  if (!isStampsView) {
+    return <PrintingOrderPage />;
+  }
+
+  return <StampsAndServicesCatalogView />;
+};
+
+const StampsAndServicesCatalogView: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const location = useLocation();
   const [services, setServices] = useState<Service[]>([]);
-  const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [selectedServiceForQuote, setSelectedServiceForQuote] = useState<Service | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const activeCategory = searchParams.get('category') || 'all';
+  const rawCategory = searchParams.get('category') || 'all';
+  const isStampsView = rawCategory === 'stamps-seals';
+  const activeUnifiedFilter: UnifiedCategoryFilter =
+    rawCategory === 'printing-services' || rawCategory === 'binding-services'
+      ? rawCategory
+      : 'all';
   const searchQuery = searchParams.get('q') || '';
 
-  // Load Categories & Services
+  // Load live Services from PostgreSQL API
   useEffect(() => {
     let isMounted = true;
 
-    Promise.all([
-      servicesApi.getCategories(),
-      servicesApi.getAll({ isActive: true }),
-    ])
-      .then(([cats, servs]) => {
+    servicesApi
+      .getAll({ isActive: true })
+      .then((servs) => {
         if (!isMounted) return;
-        setCategories(cats);
         setServices(servs);
         setErrorMsg(null);
       })
@@ -62,20 +180,12 @@ export const ServicesPage: React.FC = () => {
     };
   }, []);
 
-  useEffect(() => {
-    if (location.hash === '#assisted-services') {
-      window.setTimeout(() => {
-        document.getElementById('assisted-services')?.scrollIntoView({ behavior: 'smooth' });
-      }, 80);
-    }
-  }, [location.hash]);
-
-  const handleCategorySelect = (slug: string) => {
+  const handleUnifiedFilterSelect = (filter: UnifiedCategoryFilter) => {
     const next = new URLSearchParams(searchParams);
-    if (slug === 'all') {
+    if (filter === 'all') {
       next.delete('category');
     } else {
-      next.set('category', slug);
+      next.set('category', filter);
     }
     setSearchParams(next);
   };
@@ -90,46 +200,59 @@ export const ServicesPage: React.FC = () => {
     setSearchParams(next);
   };
 
-  // Filtered Services List
-  const filteredServices = useMemo(() => {
-    return services.filter((srv) => {
-      // Category filter
-      if (activeCategory !== 'all') {
-        const matchesCategory =
-          srv.categorySlug === activeCategory ||
-          srv.serviceCategoryId === activeCategory;
-        if (!matchesCategory) return false;
-      }
+  const matchesSearch = useMemo(() => {
+    const query = searchQuery.toLowerCase().trim();
+    return (srv: Service): boolean => {
+      if (!query) return true;
+      return (
+        srv.name.toLowerCase().includes(query) ||
+        srv.description.toLowerCase().includes(query) ||
+        (srv.categoryName || '').toLowerCase().includes(query)
+      );
+    };
+  }, [searchQuery]);
 
-      // Search filter
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase().trim();
-        const inName = srv.name.toLowerCase().includes(query);
-        const inDesc = srv.description.toLowerCase().includes(query);
-        const inCat = (srv.categoryName || '').toLowerCase().includes(query);
-        if (!inName && !inDesc && !inCat) return false;
-      }
+  // Separate Printing & Binding records (unified Services) from independent Stamps & Seals records
+  const allPrintingServices = useMemo(
+    () => services.filter((srv) => srv.categorySlug === 'printing-services'),
+    [services]
+  );
+  const allBindingServices = useMemo(
+    () => services.filter((srv) => srv.categorySlug === 'binding-services'),
+    [services]
+  );
+  const allStampServices = useMemo(
+    () => services.filter((srv) => srv.categorySlug === 'stamps-seals'),
+    [services]
+  );
 
-      return true;
-    });
-  }, [services, activeCategory, searchQuery]);
+  const filteredPrintingServices = useMemo(
+    () => allPrintingServices.filter(matchesSearch),
+    [allPrintingServices, matchesSearch]
+  );
+  const filteredBindingServices = useMemo(
+    () => allBindingServices.filter(matchesSearch),
+    [allBindingServices, matchesSearch]
+  );
+  const filteredStampServices = useMemo(
+    () => allStampServices.filter(matchesSearch),
+    [allStampServices, matchesSearch]
+  );
+
+  const totalUnifiedCount = allPrintingServices.length + allBindingServices.length;
+  const visiblePrinting =
+    activeUnifiedFilter === 'all' || activeUnifiedFilter === 'printing-services'
+      ? filteredPrintingServices
+      : [];
+  const visibleBinding =
+    activeUnifiedFilter === 'all' || activeUnifiedFilter === 'binding-services'
+      ? filteredBindingServices
+      : [];
+  const hasVisibleUnifiedResults = visiblePrinting.length > 0 || visibleBinding.length > 0;
 
   const openQuoteModal = (service: Service) => {
     setSelectedServiceForQuote(service);
     setIsModalOpen(true);
-  };
-
-  const getCategoryIcon = (slug?: string) => {
-    switch (slug) {
-      case 'stamps-seals':
-        return <Stamp className="w-4 h-4" />;
-      case 'printing-services':
-        return <Printer className="w-4 h-4" />;
-      case 'binding-services':
-        return <BookMarked className="w-4 h-4" />;
-      default:
-        return <Sparkles className="w-4 h-4" />;
-    }
   };
 
   return (
@@ -137,19 +260,28 @@ export const ServicesPage: React.FC = () => {
       {/* Hero Banner */}
       <section className="bg-gradient-to-br from-[#0F294A] via-[#173B68] to-[#1E4E8C] text-white py-12 px-4 sm:px-6 relative overflow-hidden">
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
-        
+
         <div className="max-w-7xl mx-auto relative z-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 border border-white/20 text-xs font-semibold text-[#DBEAFE] mb-4 backdrop-blur-sm">
-            <Building2 className="w-3.5 h-3.5 text-[#93C5FD]" />
-            <span>Maa Tarini Xerox &amp; Commercial Workshop</span>
+            {isStampsView ? (
+              <Stamp className="w-3.5 h-3.5 text-[#F4B942]" />
+            ) : (
+              <Printer className="w-3.5 h-3.5 text-[#F4B942]" />
+            )}
+            <span>
+              {isStampsView
+                ? 'Maa Tarini Custom Stamp Fabrication'
+                : 'Maa Tarini Xerox & Commercial Workshop'}
+            </span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold tracking-tight text-white max-w-3xl">
-            Business Services &amp; Custom Job Workshop
+            {isStampsView ? 'Stamps & Seals' : 'Printing & Binding Services'}
           </h1>
           <p className="mt-3 text-[#DBEAFE] text-sm sm:text-base max-w-2xl leading-relaxed">
-            Professional computerised rubber &amp; polymer stamps, high-speed offset &amp; digital printing, 
-            and archival thesis binding. Fast turnaround, precision manufacturing, and customized quotation pricing.
+            {isStampsView
+              ? 'Precision computerised rubber & polymer stamps, self-inking stamps, pre-inked flash stamps, and company round seals made to order.'
+              : 'Professional printing, photocopying, document finishing and binding solutions for students, businesses and individuals.'}
           </p>
 
           {/* Quick value proposition badges */}
@@ -160,11 +292,15 @@ export const ServicesPage: React.FC = () => {
             </span>
             <span className="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-lg border border-white/15 backdrop-blur-sm">
               <FileCheck2 className="w-3.5 h-3.5 text-[#86EFAC]" />
-              Upload Digital Art &amp; Blueprints
+              {isStampsView
+                ? 'Upload Stamp Layout & Signatures'
+                : 'Upload Digital Art & Blueprints'}
             </span>
             <span className="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-lg border border-white/15 backdrop-blur-sm">
               <Sparkles className="w-3.5 h-3.5 text-[#DBEAFE]" />
-              30 Dedicated Commercial Services
+              {isStampsView
+                ? `${allStampServices.length} Custom Stamp & Seal Services`
+                : `${totalUnifiedCount} Printing & Binding Services`}
             </span>
           </div>
         </div>
@@ -172,69 +308,106 @@ export const ServicesPage: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        
         {/* Navigation & Search Bar */}
         <div className="glass-panel flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 p-3.5 sm:p-4 rounded-2xl border border-[#E2E8F0] shadow-xs min-w-0">
-          
-          {/* Category Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0 w-full md:flex-1 min-w-0">
-            <button
-              type="button"
-              onClick={() => handleCategorySelect('all')}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer border ${
-                activeCategory === 'all'
-                  ? 'bg-[#173B68] text-white border-[#173B68] shadow-xs'
-                  : 'bg-white text-[#173B68] border-[#E2E8F0] hover:bg-[#DBEAFE] hover:border-[#93C5FD]'
-              }`}
+          {isStampsView ? (
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#173B68] text-white border border-[#173B68] shadow-xs whitespace-nowrap">
+                <Stamp className="w-3.5 h-3.5 text-[#F4B942]" />
+                <span>Stamps &amp; Seals</span>
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#2563EB] text-white">
+                  {allStampServices.length}
+                </span>
+              </span>
+            </div>
+          ) : (
+            <div
+              role="group"
+              aria-label="Service category filters"
+              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0 w-full md:flex-1 min-w-0"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>All Services ({services.length})</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => handleUnifiedFilterSelect('all')}
+                aria-pressed={activeUnifiedFilter === 'all'}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer border ${
+                  activeUnifiedFilter === 'all'
+                    ? 'bg-[#173B68] text-white border-[#173B68] shadow-xs'
+                    : 'bg-white text-[#173B68] border-[#E2E8F0] hover:bg-[#DBEAFE] hover:border-[#93C5FD]'
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>All Services ({totalUnifiedCount})</span>
+              </button>
 
-            {categories.map((cat) => {
-              const isActive = activeCategory === cat.slug;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => handleCategorySelect(cat.slug)}
-                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer border ${
-                    isActive
-                      ? 'bg-[#173B68] text-white border-[#173B68] shadow-xs'
-                      : 'bg-white text-[#173B68] border-[#E2E8F0] hover:bg-[#DBEAFE] hover:border-[#93C5FD]'
+              <button
+                type="button"
+                onClick={() => handleUnifiedFilterSelect('printing-services')}
+                aria-pressed={activeUnifiedFilter === 'printing-services'}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer border ${
+                  activeUnifiedFilter === 'printing-services'
+                    ? 'bg-[#173B68] text-white border-[#173B68] shadow-xs'
+                    : 'bg-white text-[#173B68] border-[#E2E8F0] hover:bg-[#DBEAFE] hover:border-[#93C5FD]'
+                }`}
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Printing Services</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                    activeUnifiedFilter === 'printing-services'
+                      ? 'bg-[#2563EB] text-white'
+                      : 'bg-[#EFF6FF] text-[#173B68]'
                   }`}
                 >
-                  {getCategoryIcon(cat.slug)}
-                  <span>{cat.name}</span>
-                  {cat.serviceCount !== undefined && (
-                    <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                        isActive ? 'bg-[#2563EB] text-white' : 'bg-[#EFF6FF] text-[#173B68]'
-                      }`}
-                    >
-                      {cat.serviceCount}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+                  {allPrintingServices.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleUnifiedFilterSelect('binding-services')}
+                aria-pressed={activeUnifiedFilter === 'binding-services'}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer border ${
+                  activeUnifiedFilter === 'binding-services'
+                    ? 'bg-[#173B68] text-white border-[#173B68] shadow-xs'
+                    : 'bg-white text-[#173B68] border-[#E2E8F0] hover:bg-[#DBEAFE] hover:border-[#93C5FD]'
+                }`}
+              >
+                <BookMarked className="w-3.5 h-3.5" />
+                <span>Binding Services</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                    activeUnifiedFilter === 'binding-services'
+                      ? 'bg-[#2563EB] text-white'
+                      : 'bg-[#EFF6FF] text-[#173B68]'
+                  }`}
+                >
+                  {allBindingServices.length}
+                </span>
+              </button>
+            </div>
+          )}
 
           {/* Search Input */}
           <div className="relative w-full md:w-72 shrink-0">
             <input
               type="text"
-              placeholder="Search services (e.g. stamp, banner, spiral)..."
+              placeholder={
+                isStampsView
+                  ? 'Search stamps & seals (e.g. round, flash)...'
+                  : 'Search services (e.g. blueprint, spiral, thesis)...'
+              }
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-xs bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] text-[#172033] placeholder-[#64748B]"
+              aria-label={isStampsView ? 'Search stamps and seals' : 'Search services'}
+              className="w-full pl-9 pr-14 py-2 text-xs bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] text-[#172033] placeholder-[#64748B]"
             />
             <Search className="w-4 h-4 text-[#173B68] absolute left-3 top-2.5 pointer-events-none" />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => handleSearchChange('')}
-                className="absolute right-2.5 top-2 text-xs text-[#64748B] hover:text-[#173B68] font-semibold"
+                className="absolute right-2.5 top-2 text-xs text-[#64748B] hover:text-[#173B68] font-semibold cursor-pointer"
               >
                 Clear
               </button>
@@ -246,7 +419,11 @@ export const ServicesPage: React.FC = () => {
         {isLoading && (
           <div className="py-20 flex flex-col items-center justify-center text-[#64748B]">
             <Loader2 className="w-8 h-8 animate-spin text-[#2563EB] mb-3" />
-            <p className="text-sm font-medium">Loading Maa Tarini business services catalog...</p>
+            <p className="text-sm font-medium">
+              {isStampsView
+                ? 'Loading Maa Tarini stamps & seals catalog...'
+                : 'Loading Maa Tarini printing & binding services catalog...'}
+            </p>
           </div>
         )}
 
@@ -255,83 +432,78 @@ export const ServicesPage: React.FC = () => {
           <div className="bg-[#DC2626]/5 border border-[#DC2626]/20 text-[#DC2626] p-6 rounded-2xl text-center max-w-lg mx-auto my-12">
             <HelpCircle className="w-8 h-8 mx-auto text-[#DC2626] mb-2" />
             <h3 className="font-bold text-sm">{errorMsg}</h3>
-            <p className="text-xs text-[#64748B] mt-1">Please ensure the backend API is up and running on port 5001.</p>
+            <p className="text-xs text-[#64748B] mt-1">
+              Please ensure the backend API is up and running on port 5001.
+            </p>
           </div>
         )}
 
-        {/* Services Grid */}
-        {!isLoading && !errorMsg && (
+        {/* Independent Stamps & Seals Grid */}
+        {!isLoading && !errorMsg && isStampsView && (
           <>
-            {filteredServices.length === 0 ? (
+            {filteredStampServices.length === 0 ? (
               <EmptyState
-                title="No Services Found"
-                description={`No business services match "${searchQuery || activeCategory}". Try choosing another category or clearing your search.`}
-                actionText="View All Services"
-                onAction={() => {
-                  setSearchParams({});
-                }}
+                title="No Stamps & Seals Found"
+                description={`No stamps or seals match "${searchQuery}". Try clearing your search.`}
+                actionText="View All Stamps & Seals"
+                onAction={() => handleSearchChange('')}
               />
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredServices.map((service) => {
-                  return (
-                    <article
-                      key={service.id}
-                      className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs hover:shadow-md hover:border-[#93C5FD] transition-all duration-200 flex flex-col justify-between p-5 group"
-                    >
-                      <div>
-                        {/* Header: Category Badge & Icon */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#173B68] group-hover:bg-[#DBEAFE] transition-colors">
-                            {getCategoryIcon(service.categorySlug)}
-                            <span>{service.categoryName || 'Service'}</span>
-                          </span>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded border border-[#DBEAFE] shrink-0">
-                            Custom Quoted
-                          </span>
-                        </div>
-
-                        {/* Service Title */}
-                        <h3 className="text-base font-bold text-[#172033] group-hover:text-[#173B68] transition-colors leading-snug">
-                          {service.name}
-                        </h3>
-
-                        {/* Description */}
-                        <p className="mt-2 text-xs text-[#64748B] leading-relaxed line-clamp-3">
-                          {service.description}
-                        </p>
-                      </div>
-
-                      {/* Card Footer */}
-                      <div className="mt-5 pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2.5">
-                        <div className="text-[11px] text-[#64748B] font-medium">
-                          <span>Tailored pricing</span>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => openQuoteModal(service)}
-                          className="flex items-center gap-1.5 bg-[#173B68] hover:bg-[#102A4C] active:scale-95 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition-all shadow-xs cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
-                        >
-                          <Send className="w-3.5 h-3.5" />
-                          <span>Request Quote</span>
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })}
+                {filteredStampServices.map((service) => (
+                  <ServiceCard
+                    key={service.id}
+                    service={service}
+                    onRequestQuote={openQuoteModal}
+                  />
+                ))}
               </div>
             )}
           </>
         )}
 
-        {/* Government & Online Assistance Services */}
-        <div className="mt-14 -mx-4 sm:-mx-6">
-          <AssistedServicesSection id="assisted-services" />
-        </div>
+        {/* Unified Services Sections (Printing Services + Binding Services) */}
+        {!isLoading && !errorMsg && !isStampsView && (
+          <>
+            {!hasVisibleUnifiedResults ? (
+              <EmptyState
+                title="No Services Found"
+                description={`No business services match "${
+                  searchQuery || activeUnifiedFilter
+                }". Try choosing another filter or clearing your search.`}
+                actionText="View All Services"
+                onAction={() => setSearchParams({})}
+              />
+            ) : (
+              <div className="space-y-12">
+                {visiblePrinting.length > 0 && (
+                  <ServiceSectionBlock
+                    id="printing-services-section"
+                    title="Printing Services"
+                    subtitle="Colour laser printing, blueprints, thesis reports, visiting cards, and fast Xerox copying."
+                    icon={Printer}
+                    items={visiblePrinting}
+                    onRequestQuote={openQuoteModal}
+                  />
+                )}
+
+                {visibleBinding.length > 0 && (
+                  <ServiceSectionBlock
+                    id="binding-services-section"
+                    title="Binding Services"
+                    subtitle="Spiral, wire-o, soft-cover, and hardcover thesis binding with document lamination."
+                    icon={BookMarked}
+                    items={visibleBinding}
+                    onRequestQuote={openQuoteModal}
+                  />
+                )}
+              </div>
+            )}
+          </>
+        )}
 
         {/* How The Quotation Process Works Section */}
-        <section className="glass-panel mt-16 border border-[#E2E8F0] rounded-3xl p-6 sm:p-10 shadow-xs">
+        <section className="glass-panel mt-14 border border-[#E2E8F0] rounded-3xl p-6 sm:p-10 shadow-xs">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-[#2563EB]">
               Transparent &amp; Reliable Process
@@ -376,7 +548,6 @@ export const ServicesPage: React.FC = () => {
             </div>
           </div>
         </section>
-
       </div>
 
       {/* Quotation Request Modal */}

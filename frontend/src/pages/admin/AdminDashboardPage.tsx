@@ -7,7 +7,8 @@ import {
   Receipt, 
   Plus, 
   ArrowUpRight, 
-  Truck
+  Truck,
+  Printer
 } from 'lucide-react';
 import { MOCK_ORDERS, MOCK_INVENTORY, MOCK_REPORTS } from '../../data/mockData';
 import { Button } from '../../components/common/Button';
@@ -43,6 +44,14 @@ export const AdminDashboardPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="primary"
+            size="sm"
+            leftIcon={<Printer className="w-4 h-4" />}
+            onClick={() => navigate('/admin/printing-orders')}
+          >
+            Printing Orders
+          </Button>
+          <Button
+            variant="outline"
             size="sm"
             leftIcon={<Receipt className="w-4 h-4" />}
             onClick={() => navigate('/admin/billing')}

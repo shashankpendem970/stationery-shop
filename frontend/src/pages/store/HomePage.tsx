@@ -3,9 +3,6 @@ import { useSearchParams, Link } from 'react-router-dom';
 import {
   ArrowRight,
   SlidersHorizontal,
-  ShieldCheck,
-  Layers,
-  Sparkles,
   Loader2,
   Printer,
   Stamp,
@@ -16,11 +13,13 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import type { Product, Service } from '../../types';
+import { HeroCarousel } from '../../components/store/HeroCarousel';
 import { ProductCard } from '../../components/store/ProductCard';
 import { QuickViewModal } from '../../components/store/QuickViewModal';
 import { ServiceEnquiryModal } from '../../components/store/ServiceEnquiryModal';
 import { AssistedServicesSection } from '../../components/store/AssistedServicesSection';
 import { EmptyState, ErrorState } from '../../components/common/StateView';
+import { useStoreNavigation } from '../../context/StoreNavigationContext';
 import {
   productsApi,
   categoriesApi,
@@ -75,6 +74,12 @@ const HOMEPAGE_SERVICE_SECTIONS: ServiceSectionConfig[] = [
 
 export const HomePage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const {
+    setActiveScrollTarget,
+    isScrollSpySuppressed,
+    suppressScrollSpy,
+    prefersReducedMotion,
+  } = useStoreNavigation();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [sortBy, setSortBy] = useState<'featured' | 'price-low' | 'price-high' | 'rating'>('featured');
@@ -92,12 +97,143 @@ export const HomePage: React.FC = () => {
   const viewMode = searchParams.get('view');
 
   useEffect(() => {
+    const behavior: ScrollBehavior = prefersReducedMotion ? 'auto' : 'smooth';
     if (viewMode === 'all') {
-      document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+      suppressScrollSpy(800);
+      setActiveScrollTarget('/?view=all');
+      document.getElementById('catalog-section')?.scrollIntoView({ behavior });
     } else if (viewMode === 'categories') {
-      document.getElementById('categories-section')?.scrollIntoView({ behavior: 'smooth' });
+      suppressScrollSpy(800);
+      setActiveScrollTarget('/');
+      document.getElementById('categories-section')?.scrollIntoView({ behavior });
     }
-  }, [viewMode]);
+  }, [viewMode, prefersReducedMotion, suppressScrollSpy, setActiveScrollTarget]);
+
+  // IntersectionObserver scroll-spy for Home sections mapped to sidebar links
+  useEffect(() => {
+    const sectionMappings: Array<{ id: string; target: string }> = [
+      { id: 'hero-section', target: '/' },
+      { id: 'categories-section', target: '/' },
+      { id: 'catalog-section', target: '/?view=all' },
+      { id: 'printing-services', target: '/printing-binding' },
+      { id: 'stamps-seals', target: '/services?category=stamps-seals' },
+      { id: 'binding-services', target: '/printing-binding' },
+      { id: 'assisted-services', target: '/online-services' },
+    ];
+
+    const elementToTarget = new Map<Element, string>();
+    sectionMappings.forEach(({ id, target }) => {
+      const el = document.getElementById(id);
+      if (el) elementToTarget.set(el, target);
+    });
+
+    if (elementToTarget.size === 0) return;
+
+    const intersectingElements = new Set<Element>();
+    let observer: IntersectionObserver | null = null;
+    let headerResizeObserver: ResizeObserver | null = null;
+    let deferredTimer: number | null = null;
+    let resizeRaf: number | null = null;
+
+    const getHeaderHeight = () => {
+      const header = document.querySelector('header');
+      return Math.round(header?.getBoundingClientRect().height ?? 96);
+    };
+
+    const resolveActiveSection = () => {
+      if (isScrollSpySuppressed()) {
+        if (deferredTimer === null) {
+          deferredTimer = window.setTimeout(() => {
+            deferredTimer = null;
+            resolveActiveSection();
+          }, 220);
+        }
+        return;
+      }
+
+      if (window.scrollY < 40) {
+        setActiveScrollTarget('/');
+        return;
+      }
+
+      const topOffset = getHeaderHeight() + 16;
+      const bandBottom = Math.max(topOffset + 120, Math.round(window.innerHeight * 0.58));
+
+      let bestTarget: string | null = null;
+      let maxOverlap = 0;
+
+      intersectingElements.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        const overlap = Math.max(
+          0,
+          Math.min(rect.bottom, bandBottom) - Math.max(rect.top, topOffset)
+        );
+        if (overlap > maxOverlap) {
+          maxOverlap = overlap;
+          bestTarget = elementToTarget.get(el) ?? null;
+        }
+      });
+
+      if (bestTarget) {
+        setActiveScrollTarget(bestTarget);
+      }
+    };
+
+    const setupObserver = () => {
+      if (observer) {
+        observer.disconnect();
+        intersectingElements.clear();
+      }
+
+      const topOffset = getHeaderHeight() + 16;
+      const bottomMarginPct = 42;
+
+      observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              intersectingElements.add(entry.target);
+            } else {
+              intersectingElements.delete(entry.target);
+            }
+          });
+          resolveActiveSection();
+        },
+        {
+          root: null,
+          rootMargin: `-${topOffset}px 0px -${bottomMarginPct}% 0px`,
+          threshold: [0, 0.05, 0.15, 0.3, 0.5, 0.75, 1],
+        }
+      );
+
+      elementToTarget.forEach((_, el) => observer?.observe(el));
+    };
+
+    setupObserver();
+
+    const handleResize = () => {
+      if (resizeRaf !== null) window.cancelAnimationFrame(resizeRaf);
+      resizeRaf = window.requestAnimationFrame(() => {
+        resizeRaf = null;
+        setupObserver();
+      });
+    };
+
+    window.addEventListener('resize', handleResize);
+    const headerEl = document.querySelector('header');
+    if (headerEl && typeof ResizeObserver !== 'undefined') {
+      headerResizeObserver = new ResizeObserver(handleResize);
+      headerResizeObserver.observe(headerEl);
+    }
+
+    return () => {
+      observer?.disconnect();
+      headerResizeObserver?.disconnect();
+      window.removeEventListener('resize', handleResize);
+      if (deferredTimer !== null) window.clearTimeout(deferredTimer);
+      if (resizeRaf !== null) window.cancelAnimationFrame(resizeRaf);
+    };
+  }, [isScrollSpySuppressed, setActiveScrollTarget]);
 
   // Load Categories from PostgreSQL API
   useEffect(() => {
@@ -173,17 +309,6 @@ export const HomePage: React.FC = () => {
     [activeCategory, apiCategories]
   );
 
-  // Popular Products: top 6 live database products with verified product photography
-  const popularProducts = useMemo(() => {
-    const score = (p: Product): number => {
-      const url = p.images[0] || '';
-      if (url.startsWith('http') && !url.includes('photo-1579783902614-a3fb3927b675')) return 2;
-      if (url.startsWith('http')) return 1;
-      return 0;
-    };
-    return [...allCatalogProducts].sort((a, b) => score(b) - score(a)).slice(0, 6);
-  }, [allCatalogProducts]);
-
   // Live filtered products for Category Cards, Sidebar Filters, and Top Search
   const filteredProducts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -233,103 +358,20 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="space-y-5 sm:space-y-7 md:space-y-9 pb-12">
-      {/* Devotional Navy, Temple & Gold Hero Banner */}
-      <section aria-labelledby="hero-heading" className="max-w-[1280px] mx-auto px-3 sm:px-6 pt-2.5 sm:pt-5 lg:pt-6">
-        <div
-          style={{
-            backgroundImage: "url('/images/maa-tarini-hero-bg.jpg')",
-            backgroundSize: 'cover',
-          }}
-          className="relative overflow-hidden rounded-[16px] bg-[#082B59] bg-center bg-no-repeat text-white border border-[#F4B942]/30 shadow-[0_14px_40px_rgba(6,29,64,0.24)] px-3.5 py-4 sm:px-6 sm:py-5 md:px-8 md:py-7 lg:px-10 lg:py-6 min-h-[195px] sm:min-h-[230px] md:min-h-[360px] lg:min-h-[400px] flex items-center"
-        >
-          {/* Subtle text-side gradient only for crisp text legibility without obscuring the temple artwork */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(6,29,64,0.42)_0%,rgba(6,29,64,0.16)_46%,transparent_66%)]"
-          />
-
-          <div className="relative z-10 w-full flex flex-row items-center gap-2 sm:gap-4 md:gap-6 lg:gap-8">
-            {/* Left Side (49% on mobile, 55% on tablet/desktop): Welcome Copy, Heading, Description, Shop Now CTA */}
-            <div className="w-[49%] sm:w-[48%] md:w-[55%] min-w-0 space-y-1.5 sm:space-y-2.5 md:space-y-4 text-left">
-              <div className="inline-flex items-center gap-1.5 md:px-3 md:py-1 md:rounded-full md:bg-[#061D40]/75 md:border md:border-[#F4B942]/55 text-[#F4B942] text-[9px] sm:text-[10px] md:text-[11px] font-bold uppercase tracking-[0.14em] md:tracking-[0.2em]">
-                <span className="h-px w-3.5 md:hidden bg-[#F4B942]/65 shrink-0" />
-                <span>WELCOME TO</span>
-                <span className="h-px w-3.5 md:hidden bg-[#F4B942]/65 shrink-0" />
-              </div>
-
-              <div className="space-y-0.5 md:space-y-1">
-                <h1
-                  id="hero-heading"
-                  className="font-serif text-[21px] min-[390px]:text-[23px] min-[430px]:text-[25px] sm:text-3xl md:text-4xl lg:text-[40px] xl:text-[44px] font-bold tracking-tight text-white leading-[1.08] drop-shadow-[0_2px_10px_rgba(6,29,64,0.55)]"
-                >
-                  Maa Tarini
-                  <span className="block text-[13px] min-[390px]:text-[14px] min-[430px]:text-[15px] sm:text-lg md:text-2xl lg:text-[24px] xl:text-[28px] font-semibold text-white/95 mt-0.5 md:mt-1 leading-[1.15]">
-                    Stationery &amp; Book House
-                  </span>
-                </h1>
-                <span
-                  aria-hidden="true"
-                  className="hidden md:block w-16 h-[2px] bg-gradient-to-r from-[#F4B942] via-[#F4B942]/80 to-transparent rounded-full mt-2.5"
-                />
-              </div>
-
-              <p className="text-white/90 text-[10.5px] min-[390px]:text-[11px] min-[430px]:text-[11.5px] sm:text-xs md:text-sm lg:text-[15px] max-w-xl leading-[1.35] md:leading-relaxed drop-shadow-[0_1px_6px_rgba(6,29,64,0.55)]">
-                Your trusted destination for stationery, books and printing services in Medchal.
-              </p>
-
-              {/* Three Trust Indicators (Tablet & Desktop) */}
-              <div className="hidden md:flex flex-wrap items-center justify-start gap-2.5 pt-0.5">
-                <span className="glass-hero-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-white border-[#F4B942]/35">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#F4B942] shrink-0" />
-                  <span>Trusted Shop</span>
-                </span>
-                <span className="glass-hero-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-white border-[#F4B942]/35">
-                  <Layers className="w-3.5 h-3.5 text-[#F4B942] shrink-0" />
-                  <span>Wide Range</span>
-                </span>
-                <span className="glass-hero-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-white border-[#F4B942]/35">
-                  <Sparkles className="w-3.5 h-3.5 text-[#F4B942] shrink-0" />
-                  <span>Great Service</span>
-                </span>
-              </div>
-
-              {/* White Rounded Shop Now CTA with Navy Arrow */}
-              <div className="pt-1 flex items-center justify-start">
-                <button
-                  type="button"
-                  onClick={() => {
-                    document.getElementById('popular-products-section')?.scrollIntoView({
-                      behavior: 'smooth',
-                    });
-                  }}
-                  className="inline-flex items-center justify-center gap-1.5 md:gap-2 bg-white hover:bg-[#F5F7FB] text-[#082B59] font-bold text-[11px] sm:text-xs md:text-sm px-3.5 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-3 rounded-full shadow-lg transition-all active:scale-[0.98] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#F4B942] focus:ring-offset-2 focus:ring-offset-[#082B59]"
-                >
-                  <span>Shop Now</span>
-                  <ArrowRight className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#082B59]" />
-                </button>
-              </div>
-            </div>
-
-            {/* Right Side (51% on mobile, 45% on tablet/desktop): Maa Tarini Goddess Artwork over glowing golden area */}
-            <div className="w-[51%] sm:w-[52%] md:w-[45%] flex items-center justify-center">
-              <div className="relative flex items-center justify-center w-full">
-                <img
-                  src="/images/maa-tarini-hero.png"
-                  alt="Maa Tarini Goddess sacred artwork with crown, horses, and flower decorations"
-                  loading="eager"
-                  className="relative z-10 block w-auto h-auto max-w-full max-h-[168px] min-[390px]:max-h-[182px] min-[430px]:max-h-[200px] sm:max-h-[225px] md:max-h-[310px] lg:max-h-[352px] object-contain object-center select-none drop-shadow-[0_0_24px_rgba(244,185,66,0.45)]"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* Two-Slide Automatic Hero Carousel */}
+      <HeroCarousel
+        onShopNow={() => {
+          document.getElementById('catalog-section')?.scrollIntoView({
+            behavior: 'smooth',
+          });
+        }}
+      />
 
       {/* Six Storefront Category Cards */}
       <section
         id="categories-section"
         aria-labelledby="categories-heading"
-        className="max-w-[1280px] mx-auto px-3 sm:px-6"
+        className="max-w-[1280px] mx-auto px-3 sm:px-6 scroll-mt-[114px] md:scroll-mt-[106px]"
       >
         <div className="sr-only md:not-sr-only md:flex flex-wrap items-center justify-between gap-2 mb-4">
           <h2
@@ -397,65 +439,10 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Popular Products (6 Cards in 1 Row on Desktop, 2-Column on Mobile) */}
-      <section
-        id="popular-products-section"
-        aria-labelledby="popular-products-heading"
-        className="max-w-[1280px] mx-auto px-3 sm:px-6"
-      >
-        <div className="flex items-center justify-between gap-3 mb-3 sm:mb-4">
-          <div className="border-l-[3px] border-[#082B59] pl-2.5 md:border-l-0 md:pl-0">
-            <h2
-              id="popular-products-heading"
-              className="text-lg sm:text-2xl font-serif font-bold text-[#082B59]"
-            >
-              Popular Products
-            </h2>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              const next = new URLSearchParams(searchParams);
-              next.delete('category');
-              next.delete('q');
-              next.set('view', 'all');
-              setSearchParams(next);
-              document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
-            }}
-            className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white hover:bg-[#082B59] text-[#082B59] hover:text-white border border-[#DFE6F0] hover:border-[#082B59] text-xs font-semibold shadow-xs transition-colors shrink-0 cursor-pointer"
-          >
-            <span className="sm:hidden">View All</span>
-            <span className="hidden sm:inline">View All Products</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        {productsLoading ? (
-          <div className="min-h-[180px] flex flex-col items-center justify-center gap-2 text-[#5B6E8C]">
-            <Loader2 className="w-7 h-7 animate-spin text-[#082B59]" />
-            <span className="text-xs font-medium">Loading popular products from PostgreSQL...</span>
-          </div>
-        ) : apiError ? (
-          <ErrorState title="Catalog Unavailable" message={apiError} />
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-4">
-            {popularProducts.map((prod) => (
-              <ProductCard
-                key={prod.id}
-                product={prod}
-                variant="compact"
-                onQuickView={setSelectedProduct}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
       {/* Complete Live Store Catalog (Filterable & Searchable) */}
       <section
         id="catalog-section"
-        className="max-w-[1280px] mx-auto px-3 sm:px-6"
+        className="max-w-[1280px] mx-auto px-3 sm:px-6 scroll-mt-[114px] md:scroll-mt-[106px]"
         aria-labelledby="products-heading"
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-4">
@@ -621,7 +608,7 @@ export const HomePage: React.FC = () => {
             key={section.id}
             id={section.id}
             aria-labelledby={`${section.id}-heading`}
-            className="max-w-[1280px] mx-auto px-3 sm:px-6"
+            className="max-w-[1280px] mx-auto px-3 sm:px-6 scroll-mt-[114px] md:scroll-mt-[106px]"
           >
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
               <div>
@@ -641,7 +628,11 @@ export const HomePage: React.FC = () => {
               </div>
 
               <Link
-                to={`/services?category=${section.slug}`}
+                to={
+                  section.slug === 'stamps-seals'
+                    ? '/services?category=stamps-seals'
+                    : `/printing-binding?category=${section.slug}`
+                }
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D4380] hover:text-[#082B59] shrink-0 self-start sm:self-auto"
               >
                 <span>View all {sectionItems.length > 0 ? `(${sectionItems.length})` : ''}</span>
@@ -714,7 +705,7 @@ export const HomePage: React.FC = () => {
       <AssistedServicesSection id="assisted-services" />
 
       {/* Physical Store & Counter Services Banner */}
-      <section className="max-w-[1280px] mx-auto px-3 sm:px-6">
+      <section id="store-visit-banner" className="max-w-[1280px] mx-auto px-3 sm:px-6">
         <div className="bg-gradient-to-br from-[#061D40] via-[#082B59] to-[#0D4380] text-white rounded-2xl p-5 sm:p-8 border border-white/15 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
           <div className="space-y-2 max-w-xl">
             <span className="text-xs font-mono uppercase text-[#F4B942] font-semibold tracking-wider">
@@ -744,11 +735,11 @@ export const HomePage: React.FC = () => {
 
           <div className="flex flex-wrap items-center gap-3">
             <Link
-              to="/services"
+              to="/printing-binding"
               className="bg-white hover:bg-[#F5F7FB] text-[#082B59] text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2"
             >
               <Printer className="w-4 h-4" />
-              <span>Browse All 30 Services</span>
+              <span>Printing &amp; Binding</span>
             </Link>
             <Link
               to="/admin/billing"

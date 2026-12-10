@@ -10,7 +10,7 @@ import { BrandLogo } from '../common/BrandLogo';
 
 export const AdminLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { user, isAdmin, isLoading } = useAuth();
+  const { user, isStaff, isLoading } = useAuth();
   const navigate = useNavigate();
 
   if (isLoading) {
@@ -24,7 +24,7 @@ export const AdminLayout: React.FC = () => {
     );
   }
 
-  if (!isAdmin) {
+  if (!isStaff) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="max-w-md w-full glass-panel bg-white/95 rounded-2xl border border-[#E2E8F0] shadow-sm p-6 text-center space-y-4">

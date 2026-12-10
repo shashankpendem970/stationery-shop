@@ -4,6 +4,14 @@ import type {
   ServiceEnquiry,
   CreateEnquiryPayload,
   UpdateEnquiryQuotePayload,
+  PrintingPricingConfig,
+  PrintingPriceBreakdown,
+  StagedPrintingDocument,
+  PrintingOrder,
+  CreatePrintingOrderPayload,
+  PrintingOrderStatus,
+  PrintingPaymentMethod,
+  PrintingPaymentStatus,
 } from '../types';
 
 /**
@@ -596,6 +604,262 @@ export const enquiriesApi = {
         body: JSON.stringify(payload),
       }
     );
+    return res.data;
+  },
+};
+
+// -------------------------------------------------------------
+// Digital Printing Order Management API
+// -------------------------------------------------------------
+export const printingApi = {
+  getPricing: async () => {
+    const res = await request<{ success: boolean; data: PrintingPricingConfig }>(
+      '/printing/pricing'
+    );
+    return res.data;
+  },
+
+  updatePricing: async (payload: Partial<PrintingPricingConfig>) => {
+    const res = await request<{
+      success: boolean;
+      message: string;
+      data: PrintingPricingConfig;
+    }>('/printing/pricing', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
+
+  calculatePrice: async (payload: {
+    orderType: string;
+    totalPages: number;
+    copies: number;
+    colorMode: string;
+    paperSize: string;
+    printingSide: string;
+    binding: string;
+    lamination: boolean;
+    stickFile: boolean;
+    urgentPriority: boolean;
+    hasManualPageCount?: boolean;
+  }) => {
+    const res = await request<{ success: boolean; data: PrintingPriceBreakdown }>(
+      '/printing/calculate',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+    return res.data;
+  },
+
+  uploadDocument: (
+    file: File,
+    onProgress?: (percent: number) => void
+  ): Promise<StagedPrintingDocument> => {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      const formData = new FormData();
+      formData.append('file', file);
+
+      xhr.open('POST', `${BASE_URL}/printing/documents/upload`, true);
+      xhr.withCredentials = true;
+
+      const token = getAuthToken();
+      if (token) {
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      }
+      const csrf = getCsrfToken() || getCsrfTokenFromCookie();
+      if (csrf) {
+        xhr.setRequestHeader('X-CSRF-Token', csrf);
+      }
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && onProgress) {
+          const pct = Math.min(99, Math.round((event.loaded / event.total) * 100));
+          onProgress(pct);
+        }
+      };
+
+      xhr.onload = () => {
+        let parsed: any = null;
+        try {
+          parsed = JSON.parse(xhr.responseText);
+        } catch {
+          parsed = null;
+        }
+
+        if (xhr.status >= 200 && xhr.status < 300 && parsed?.data) {
+          if (onProgress) onProgress(100);
+          resolve(parsed.data as StagedPrintingDocument);
+        } else {
+          const msg =
+            parsed?.error?.message || `Upload failed with status ${xhr.status}`;
+          const code = parsed?.error?.code || 'UPLOAD_ERROR';
+          reject(new ApiError(msg, xhr.status, code, parsed?.error?.details));
+        }
+      };
+
+      xhr.onerror = () => {
+        reject(
+          new ApiError(
+            'Network error while uploading document. Please check your connection.',
+            0,
+            'NETWORK_ERROR'
+          )
+        );
+      };
+
+      xhr.send(formData);
+    });
+  },
+
+  deleteStagedDocument: async (documentId: string, uploadToken: string) => {
+    const res = await request<{ success: boolean; data: { id: string } }>(
+      `/printing/documents/${documentId}`,
+      {
+        method: 'DELETE',
+        headers: {
+          'X-Upload-Token': uploadToken,
+        },
+        body: JSON.stringify({ uploadToken }),
+      }
+    );
+    return res.data;
+  },
+
+  downloadDocument: async (documentId: string, originalName: string) => {
+    const url = `${BASE_URL}/printing/documents/${documentId}/download`;
+    const headers: Record<string, string> = {};
+    const token = getAuthToken();
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers,
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => null);
+      throw new ApiError(
+        errData?.error?.message || `Unable to download file (${response.status})`,
+        response.status,
+        errData?.error?.code || 'DOWNLOAD_ERROR'
+      );
+    }
+
+    const blob = await response.blob();
+    const objectUrl = window.URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = originalName;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => window.URL.revokeObjectURL(objectUrl), 15000);
+  },
+
+  createOrder: async (payload: CreatePrintingOrderPayload) => {
+    const res = await request<{
+      success: boolean;
+      message: string;
+      data: PrintingOrder;
+    }>('/printing/orders', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
+
+  getMyOrders: async () => {
+    const res = await request<{ success: boolean; data: PrintingOrder[] }>(
+      '/printing/orders/my'
+    );
+    return res.data;
+  },
+
+  getOrderById: async (idOrNumber: string) => {
+    const res = await request<{ success: boolean; data: PrintingOrder }>(
+      `/printing/orders/${idOrNumber}`
+    );
+    return res.data;
+  },
+
+  payOrder: async (
+    id: string,
+    payload: { paymentMethod: PrintingPaymentMethod; paymentReference?: string }
+  ) => {
+    const res = await request<{
+      success: boolean;
+      message: string;
+      data: PrintingOrder;
+    }>(`/printing/orders/${id}/pay`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
+
+  cancelOrder: async (id: string, reason?: string) => {
+    const res = await request<{
+      success: boolean;
+      message: string;
+      data: PrintingOrder;
+    }>(`/printing/orders/${id}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+    return res.data;
+  },
+
+  getAdminOrders: async (params?: {
+    status?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.status && params.status !== 'all') qs.set('status', params.status);
+    if (params?.search) qs.set('search', params.search);
+    if (params?.page) qs.set('page', String(params.page));
+    if (params?.limit) qs.set('limit', String(params.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await request<{
+      success: boolean;
+      data: {
+        orders: PrintingOrder[];
+        statusCounts: Record<string, number>;
+        pagination: { total: number; page: number; limit: number; totalPages: number };
+      };
+    }>(`/printing/admin/orders${suffix}`);
+    return res.data;
+  },
+
+  adminUpdateOrder: async (
+    id: string,
+    payload: {
+      status?: PrintingOrderStatus;
+      confirmedTotal?: number | null;
+      isPriceConfirmed?: boolean;
+      rejectionReason?: string | null;
+      adminNotes?: string | null;
+      paymentStatus?: PrintingPaymentStatus;
+      paymentMethod?: PrintingPaymentMethod;
+      paymentReference?: string | null;
+    }
+  ) => {
+    const res = await request<{
+      success: boolean;
+      message: string;
+      data: PrintingOrder;
+    }>(`/printing/admin/orders/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
     return res.data;
   },
 };

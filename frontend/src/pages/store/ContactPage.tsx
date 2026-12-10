@@ -97,7 +97,7 @@ export const ContactPage: React.FC = () => {
 
           <div className="flex flex-wrap gap-2.5 pt-2">
             <Link
-              to="/services"
+              to="/printing-binding"
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-[#F5F7FB] text-[#082B59] text-xs font-semibold transition-colors"
             >
               <span>Request a Quote</span>

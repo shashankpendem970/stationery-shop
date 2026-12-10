@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
@@ -11,6 +11,7 @@ import { AdminLayout } from './components/admin/AdminLayout';
 // Customer Storefront Pages
 import { HomePage } from './pages/store/HomePage';
 import { ServicesPage } from './pages/store/ServicesPage';
+import { OnlineServicesPage } from './pages/store/OnlineServicesPage';
 import { ProductDetailPage } from './pages/store/ProductDetailPage';
 import { CartPage } from './pages/store/CartPage';
 import { CheckoutPage } from './pages/store/CheckoutPage';
@@ -28,6 +29,7 @@ import { AdminProductsPage } from './pages/admin/AdminProductsPage';
 import { AdminServicesPage } from './pages/admin/AdminServicesPage';
 import { AdminInventoryPage } from './pages/admin/AdminInventoryPage';
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
+import { AdminPrintingOrdersPage } from './pages/admin/AdminPrintingOrdersPage';
 import { AdminBillingPage } from './pages/admin/AdminBillingPage';
 import { AdminSuppliersPage } from './pages/admin/AdminSuppliersPage';
 import { AdminReportsPage } from './pages/admin/AdminReportsPage';
@@ -48,6 +50,50 @@ const NotFoundPage: React.FC = () => (
   </div>
 );
 
+/**
+ * Handles legacy /services URLs cleanly without breaking the independent
+ * /services?category=stamps-seals route.
+ */
+const LegacyServicesRouteResolver: React.FC = () => {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const category = params.get('category');
+  const query = params.get('q');
+
+  if (category === 'stamps-seals') {
+    return <ServicesPage />;
+  }
+
+  if (category === 'printing-services' || category === 'binding-services') {
+    const next = new URLSearchParams();
+    next.set('category', category);
+    if (query) next.set('q', query);
+    return <Navigate to={`/printing-binding?${next.toString()}`} replace />;
+  }
+
+  if (query) {
+    const qLower = query.toLowerCase();
+    if (/\b(stamp|stamps|seal|seals|rubber|self-inking|flash)\b/.test(qLower)) {
+      return (
+        <Navigate
+          to={`/services?category=stamps-seals&q=${encodeURIComponent(query)}`}
+          replace
+        />
+      );
+    }
+    if (
+      /\b(online|government|govt|passport|pan|epfo|pf|uan|job|application|kyc)\b/.test(
+        qLower
+      )
+    ) {
+      return <Navigate to={`/online-services?q=${encodeURIComponent(query)}`} replace />;
+    }
+    return <Navigate to={`/printing-binding?q=${encodeURIComponent(query)}`} replace />;
+  }
+
+  return <Navigate to="/online-services" replace />;
+};
+
 export function App() {
   return (
     <BrowserRouter>
@@ -59,7 +105,21 @@ export function App() {
               {/* Customer Storefront Routes */}
               <Route element={<StoreLayout />}>
                 <Route path="/" element={<HomePage />} />
-                <Route path="/services" element={<ServicesPage />} />
+                <Route path="/printing-binding" element={<ServicesPage />} />
+                <Route path="/online-services" element={<OnlineServicesPage />} />
+                <Route path="/services" element={<LegacyServicesRouteResolver />} />
+                <Route
+                  path="/printing-services"
+                  element={<Navigate to="/printing-binding?category=printing-services" replace />}
+                />
+                <Route
+                  path="/binding-services"
+                  element={<Navigate to="/printing-binding?category=binding-services" replace />}
+                />
+                <Route
+                  path="/stamps-seals"
+                  element={<Navigate to="/services?category=stamps-seals" replace />}
+                />
                 <Route path="/product/:id" element={<ProductDetailPage />} />
                 <Route path="/cart" element={<CartPage />} />
                 <Route path="/checkout" element={<CheckoutPage />} />
@@ -80,6 +140,7 @@ export function App() {
                 <Route path="services" element={<AdminServicesPage />} />
                 <Route path="inventory" element={<AdminInventoryPage />} />
                 <Route path="orders" element={<AdminOrdersPage />} />
+                <Route path="printing-orders" element={<AdminPrintingOrdersPage />} />
                 <Route path="billing" element={<AdminBillingPage />} />
                 <Route path="suppliers" element={<AdminSuppliersPage />} />
                 <Route path="reports" element={<AdminReportsPage />} />

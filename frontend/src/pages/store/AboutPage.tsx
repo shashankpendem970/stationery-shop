@@ -92,11 +92,11 @@ export const AboutPage: React.FC = () => {
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
           <Link
-            to="/services"
+            to="/printing-binding"
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-[#DFE6F0] hover:border-[#0D4380] text-[#082B59] text-xs font-semibold transition-colors"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span>Print &amp; Stamp Services</span>
+            <span>Printing &amp; Binding</span>
           </Link>
         </div>
       </section>

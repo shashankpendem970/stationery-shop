@@ -6,6 +6,7 @@ interface AuthContextType {
   user: AuthUser | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  isStaff: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
   applyAuthenticatedSession: (authenticatedUser: AuthUser, welcomeTitle?: string) => void;
@@ -101,6 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         isAuthenticated: !!user,
         isAdmin: user?.role === 'ADMIN',
+        isStaff: user?.role === 'ADMIN' || user?.role === 'CASHIER',
         isLoading,
         login,
         applyAuthenticatedSession,

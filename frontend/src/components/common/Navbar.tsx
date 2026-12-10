@@ -35,19 +35,68 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
 
-  const isServicesPage = location.pathname.startsWith('/services');
+  const isPrintingBindingPage = location.pathname.startsWith('/printing-binding');
+  const isStampsPage =
+    location.pathname.startsWith('/services') &&
+    new URLSearchParams(location.search).get('category') === 'stamps-seals';
+  const isOnlineServicesPage = location.pathname.startsWith('/online-services');
+  const isServicesPage = isPrintingBindingPage || isStampsPage || isOnlineServicesPage;
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = searchQuery.trim();
     if (!trimmed) {
-      navigate(isServicesPage ? '/services' : '/');
+      if (isPrintingBindingPage) {
+        navigate('/printing-binding');
+      } else if (isStampsPage) {
+        navigate('/services?category=stamps-seals');
+      } else if (isOnlineServicesPage) {
+        navigate('/online-services');
+      } else {
+        navigate('/');
+      }
       return;
     }
-    if (isServicesPage) {
-      navigate(`/services?q=${encodeURIComponent(trimmed)}`);
+
+    const qLower = trimmed.toLowerCase();
+    const encoded = encodeURIComponent(trimmed);
+
+    if (
+      !/\bstamp pad\b/.test(qLower) &&
+      /\b(stamps?|seals?|rubber stamp|self-inking|pre-inked|flash stamp|round seal)\b/.test(
+        qLower
+      )
+    ) {
+      navigate(`/services?category=stamps-seals&q=${encoded}`);
+      return;
+    }
+
+    if (
+      /\b(online services?|government|govt|passport|pan card|epfo|pf|uan|job applications?|kyc)\b/.test(
+        qLower
+      )
+    ) {
+      navigate(`/online-services?q=${encoded}`);
+      return;
+    }
+
+    if (
+      /\b(printing|printout|xerox|blueprint|thesis|spiral binding|wire-o|hardcover binding|soft-cover binding|binding services?|printing & binding)\b/.test(
+        qLower
+      )
+    ) {
+      navigate(`/printing-binding?q=${encoded}`);
+      return;
+    }
+
+    if (isPrintingBindingPage) {
+      navigate(`/printing-binding?q=${encoded}`);
+    } else if (isStampsPage) {
+      navigate(`/services?category=stamps-seals&q=${encoded}`);
+    } else if (isOnlineServicesPage) {
+      navigate(`/online-services?q=${encoded}`);
     } else {
-      navigate(`/?q=${encodeURIComponent(trimmed)}`);
+      navigate(`/?q=${encoded}`);
     }
   };
 
@@ -152,9 +201,13 @@ export const Navbar: React.FC<NavbarProps> = ({
               <input
                 type="text"
                 placeholder={
-                  isServicesPage
-                    ? 'Search printing, stamps, binding...'
-                    : 'Search notebooks, pens, art supplies, office tools...'
+                  isOnlineServicesPage
+                    ? 'Search Passport, PAN, Job forms, EPFO...'
+                    : isStampsPage
+                      ? 'Search stamps & seals...'
+                      : isServicesPage
+                        ? 'Search printing & binding services...'
+                        : 'Search notebooks, pens, art supplies, office tools...'
                 }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Printer,
   Copy,
@@ -13,7 +13,6 @@ import {
   ShoppingBag,
   FileSpreadsheet,
   BadgeCheck,
-  Percent,
   Clock,
   IndianRupee,
   MapPin,
@@ -23,8 +22,9 @@ import {
   Send,
   Loader2,
 } from 'lucide-react';
-import type { Service } from '../../types';
-import { servicesApi } from '../../api/client';
+import type { PrintingPricingConfig, Service } from '../../types';
+import { printingApi, servicesApi } from '../../api/client';
+import { DEFAULT_PRINTING_PRICING } from '../../utils/printingPricing';
 import { ServiceEnquiryModal } from '../../components/store/ServiceEnquiryModal';
 
 interface PricingItem {
@@ -34,65 +34,6 @@ interface PricingItem {
   icon: React.ComponentType<{ className?: string }>;
   serviceSlug?: string;
 }
-
-const PRINTING_AND_DOCUMENT_SERVICES: PricingItem[] = [
-  {
-    id: 'bw-xerox',
-    name: 'Black & white Xerox',
-    rate: '₹2 INR / page',
-    icon: Copy,
-    serviceSlug: 'bw-xerox-photocopying',
-  },
-  {
-    id: 'colour-printing',
-    name: 'Colour printing',
-    rate: '₹5 INR / page',
-    icon: Palette,
-    serviceSlug: 'digital-colour-printing',
-  },
-  {
-    id: 'lamination',
-    name: 'Lamination',
-    rate: 'From ₹40 INR',
-    icon: Layers,
-    serviceSlug: 'document-lamination',
-  },
-  {
-    id: 'spiral-binding',
-    name: 'Spiral binding',
-    rate: 'From ₹20 INR',
-    icon: BookOpen,
-    serviceSlug: 'spiral-binding',
-  },
-  {
-    id: 'thermal-binding',
-    name: 'Thermal binding',
-    rate: 'Book-style finish',
-    icon: BookMarked,
-    serviceSlug: 'soft-cover-perfect-binding',
-  },
-  {
-    id: 'scanning',
-    name: 'Scanning',
-    rate: '₹5 INR / page',
-    icon: ScanLine,
-    serviceSlug: 'bw-xerox-photocopying',
-  },
-  {
-    id: 'a3-prints',
-    name: 'A3 size prints',
-    rate: '₹10 INR / page',
-    icon: Maximize2,
-    serviceSlug: 'digital-colour-printing',
-  },
-  {
-    id: 'urgent-handling',
-    name: 'Urgent handling',
-    rate: 'Additional ₹20 INR',
-    icon: Zap,
-    serviceSlug: 'bw-xerox-photocopying',
-  },
-];
 
 const OTHER_SERVICES: PricingItem[] = [
   {
@@ -144,21 +85,25 @@ const WHY_CHOOSE_US = [
 ];
 
 export const PricingPage: React.FC = () => {
+  const navigate = useNavigate();
   const [services, setServices] = useState<Service[]>([]);
   const [servicesLoading, setServicesLoading] = useState(true);
+  const [pricingConfig, setPricingConfig] = useState<PrintingPricingConfig>(
+    DEFAULT_PRINTING_PRICING
+  );
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
-    servicesApi
-      .getAll({ isActive: true })
-      .then((data) => {
+    Promise.allSettled([
+      servicesApi.getAll({ isActive: true }),
+      printingApi.getPricing(),
+    ])
+      .then(([servicesRes, pricingRes]) => {
         if (!isMounted) return;
-        setServices(data);
-      })
-      .catch(() => {
-        // Fallback links remain active if backend services cannot load
+        if (servicesRes.status === 'fulfilled') setServices(servicesRes.value);
+        if (pricingRes.status === 'fulfilled') setPricingConfig(pricingRes.value);
       })
       .finally(() => {
         if (isMounted) setServicesLoading(false);
@@ -168,6 +113,68 @@ export const PricingPage: React.FC = () => {
       isMounted = false;
     };
   }, []);
+
+  const dynamicPrintingRates: PricingItem[] = useMemo(
+    () => [
+      {
+        id: 'bw-xerox',
+        name: 'Black & white Xerox',
+        rate: `₹${pricingConfig.bwPerPageA4} INR / page`,
+        icon: Copy,
+        serviceSlug: 'bw-xerox-photocopying',
+      },
+      {
+        id: 'colour-printing',
+        name: 'Colour printing',
+        rate: `₹${pricingConfig.colourPerPageA4} INR / page`,
+        icon: Palette,
+        serviceSlug: 'digital-colour-printing',
+      },
+      {
+        id: 'lamination',
+        name: 'Lamination',
+        rate: `From ₹${pricingConfig.laminationCharge} INR`,
+        icon: Layers,
+        serviceSlug: 'document-lamination',
+      },
+      {
+        id: 'spiral-binding',
+        name: 'Spiral binding',
+        rate: `From ₹${pricingConfig.spiralBindingCharge} INR`,
+        icon: BookOpen,
+        serviceSlug: 'spiral-binding',
+      },
+      {
+        id: 'thermal-binding',
+        name: 'Thermal binding',
+        rate: `Book-style (₹${pricingConfig.thermalBindingCharge} INR)`,
+        icon: BookMarked,
+        serviceSlug: 'soft-cover-perfect-binding',
+      },
+      {
+        id: 'scanning',
+        name: 'Scanning',
+        rate: '₹5 INR / page',
+        icon: ScanLine,
+        serviceSlug: 'bw-xerox-photocopying',
+      },
+      {
+        id: 'a3-prints',
+        name: 'A3 size prints',
+        rate: `₹${pricingConfig.a3ColourPerPage} INR / page`,
+        icon: Maximize2,
+        serviceSlug: 'digital-colour-printing',
+      },
+      {
+        id: 'urgent-handling',
+        name: 'Urgent handling',
+        rate: `Additional ₹${pricingConfig.urgentPriorityCharge} INR`,
+        icon: Zap,
+        serviceSlug: 'bw-xerox-photocopying',
+      },
+    ],
+    [pricingConfig]
+  );
 
   const printingAndBindingServices = useMemo(() => {
     const filtered = services.filter(
@@ -187,13 +194,11 @@ export const PricingPage: React.FC = () => {
   }, [services, printingAndBindingServices]);
 
   const handleOpenOrder = (preferredSlug?: string) => {
-    const matched = preferredSlug
-      ? services.find((s) => s.slug === preferredSlug) || defaultOrderService
-      : defaultOrderService;
-    if (matched) {
-      setSelectedService(matched);
-      setIsModalOpen(true);
+    if (preferredSlug === 'spiral-binding' || preferredSlug === 'soft-cover-perfect-binding') {
+      navigate('/printing-binding?category=binding-services');
+      return;
     }
+    navigate('/printing-binding');
   };
 
   return (
@@ -237,7 +242,7 @@ export const PricingPage: React.FC = () => {
       {/* Main Two-Column Desktop Layout (Pricing Left / Why Choose Us Right) */}
       <section className="max-w-[1280px] mx-auto px-3 sm:px-6 pt-6 sm:pt-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* LEFT COLUMN: Pricing Tables + Bulk Discount */}
+          {/* LEFT COLUMN: Pricing Tables */}
           <div className="lg:col-span-8 space-y-6 min-w-0">
             {/* Printing and Document Services Card */}
             <div className="glass-panel bg-white rounded-2xl border border-[#DFE6F0] overflow-hidden">
@@ -258,7 +263,7 @@ export const PricingPage: React.FC = () => {
               </div>
 
               <ul className="divide-y divide-[#DFE6F0]">
-                {PRINTING_AND_DOCUMENT_SERVICES.map((item) => {
+                {dynamicPrintingRates.map((item) => {
                   const Icon = item.icon;
                   return (
                     <li
@@ -292,28 +297,6 @@ export const PricingPage: React.FC = () => {
                   );
                 })}
               </ul>
-            </div>
-
-            {/* Highlighted BULK DISCOUNT Card */}
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#061D40] via-[#082B59] to-[#0D4380] text-white p-5 sm:p-6 border border-[#F4B942]/60 shadow-[0_10px_28px_rgba(8,43,89,0.16)]">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-start gap-3.5">
-                  <div className="w-11 h-11 rounded-xl bg-[#F4B942] text-[#061D40] flex items-center justify-center shrink-0 shadow-xs">
-                    <Percent className="w-5 h-5" />
-                  </div>
-                  <div className="space-y-1">
-                    <span className="inline-block text-[11px] font-bold uppercase tracking-[0.18em] text-[#F4B942]">
-                      BULK DISCOUNT
-                    </span>
-                    <h3 className="font-serif text-lg sm:text-xl font-bold text-white leading-snug">
-                      Orders of 100+ pages receive 10% off automatically.
-                    </h3>
-                    <p className="text-xs text-white/80 leading-relaxed">
-                      Applies automatically to eligible page-based printing orders of 100 or more pages (does not apply to unrelated retail stationery or assisted counter services).
-                    </p>
-                  </div>
-                </div>
-              </div>
             </div>
 
             {/* Other Services Card */}
@@ -406,7 +389,7 @@ export const PricingPage: React.FC = () => {
                   </button>
                 ) : (
                   <Link
-                    to="/services"
+                    to="/printing-binding"
                     className="w-full inline-flex items-center justify-center gap-2 bg-[#082B59] hover:bg-[#0D4380] text-white font-bold text-sm px-5 py-3 rounded-xl shadow-sm transition-all"
                   >
                     <Send className="w-4 h-4" />
@@ -416,10 +399,10 @@ export const PricingPage: React.FC = () => {
 
                 <div className="flex flex-col sm:flex-row lg:flex-col gap-2">
                   <Link
-                    to="/services"
+                    to="/printing-binding"
                     className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#F5F7FB] hover:bg-[#DFE6F0]/60 text-[#082B59] border border-[#DFE6F0] text-xs font-semibold transition-colors"
                   >
-                    <span>Explore All 30 Workshop Services</span>
+                    <span>Explore Printing &amp; Binding Services</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                   <Link

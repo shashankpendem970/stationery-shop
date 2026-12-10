@@ -150,7 +150,7 @@ export const AccountPage: React.FC = () => {
         </Link>
 
         <Link
-          to="/services"
+          to="/printing-binding"
           className="bg-white rounded-xl border border-[#E2E8F0] p-5 hover:border-[#2563EB] hover:bg-[#EFF6FF]/40 hover:shadow-xs transition-all space-y-2"
         >
           <div className="w-10 h-10 rounded-lg bg-[#EFF6FF] text-[#173B68] border border-[#DBEAFE] flex items-center justify-center">

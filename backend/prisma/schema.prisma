@@ -153,34 +153,38 @@ model ServiceEnquiry {
 }
 
 model User {
-  id             String          @id @default(cuid())
-  name           String
-  email          String          @unique
-  passwordHash   String?
-  role           Role            @default(CUSTOMER)
-  isActive       Boolean         @default(true)
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  stockMovements StockMovement[]
-  customer       Customer?
+  id                    String                       @id @default(cuid())
+  name                  String
+  email                 String                       @unique
+  passwordHash          String?
+  role                  Role                         @default(CUSTOMER)
+  isActive              Boolean                      @default(true)
+  createdAt             DateTime                     @default(now())
+  updatedAt             DateTime                     @updatedAt
+  stockMovements        StockMovement[]
+  customer              Customer?
+  printingOrders        PrintingOrder[]
+  printingDocuments     PrintingDocument[]
+  printingStatusChanges PrintingOrderStatusHistory[]
 
   @@map("users")
 }
 
 model Customer {
-  id        String   @id @default(cuid())
-  name      String
-  email     String   @unique
-  phone     String?
-  street    String?
-  city      String?
-  state     String?
-  pincode   String?
-  userId    String?  @unique
-  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  orders    Order[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id             String          @id @default(cuid())
+  name           String
+  email          String          @unique
+  phone          String?
+  street         String?
+  city           String?
+  state          String?
+  pincode        String?
+  userId         String?         @unique
+  user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  orders         Order[]
+  printingOrders PrintingOrder[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 
   @@map("customers")
 }
@@ -284,4 +288,184 @@ model EmailOtpChallenge {
   @@index([email, createdAt])
   @@index([expiresAt])
   @@map("email_otp_challenges")
+}
+
+// =============================================================
+// Digital Printing Order Management System
+// =============================================================
+
+enum PrintingOrderType {
+  DOCUMENT_PRINTING
+  MINI_XEROX_PHOTOS
+}
+
+enum PrintingColorMode {
+  BW
+  COLOUR
+  MIXED
+}
+
+enum PrintingPaperSize {
+  A4
+  A3
+  LETTER
+}
+
+enum PrintingSide {
+  SINGLE_SIDED
+  DOUBLE_SIDED
+}
+
+enum PrintingBinding {
+  NONE
+  SPIRAL
+  THERMAL
+}
+
+enum PrintingOrderStatus {
+  PENDING_REVIEW
+  ACCEPTED
+  PAYMENT_PENDING
+  PAID
+  PRINTING_IN_PROGRESS
+  READY_FOR_COLLECTION
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
+
+enum PrintingPaymentMethod {
+  COUNTER_CASH
+  UPI
+  CARD
+}
+
+enum PrintingPaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model PrintingPricingConfig {
+  id                         String   @id @default(cuid())
+  key                        String   @unique @default("default")
+  bwPerPageA4                Decimal  @default(2.00) @db.Decimal(10, 2)
+  colourPerPageA4            Decimal  @default(5.00) @db.Decimal(10, 2)
+  mixedPerPageA4             Decimal  @default(3.50) @db.Decimal(10, 2)
+  a3BwPerPage                Decimal  @default(4.00) @db.Decimal(10, 2)
+  a3ColourPerPage            Decimal  @default(10.00) @db.Decimal(10, 2)
+  a3MixedPerPage             Decimal  @default(7.00) @db.Decimal(10, 2)
+  letterBwPerPage            Decimal  @default(2.00) @db.Decimal(10, 2)
+  letterColourPerPage        Decimal  @default(5.00) @db.Decimal(10, 2)
+  letterMixedPerPage         Decimal  @default(3.50) @db.Decimal(10, 2)
+  miniXeroxPhotoPerUnit      Decimal  @default(10.00) @db.Decimal(10, 2)
+  doubleSidedDiscountPercent Decimal  @default(10.00) @db.Decimal(5, 2)
+  spiralBindingCharge        Decimal  @default(20.00) @db.Decimal(10, 2)
+  thermalBindingCharge       Decimal  @default(50.00) @db.Decimal(10, 2)
+  laminationCharge           Decimal  @default(40.00) @db.Decimal(10, 2)
+  stickFileCharge            Decimal  @default(20.00) @db.Decimal(10, 2)
+  urgentPriorityCharge       Decimal  @default(20.00) @db.Decimal(10, 2)
+  bulkDiscountThresholdPages Int      @default(100)
+  bulkDiscountPercent        Decimal  @default(10.00) @db.Decimal(5, 2)
+  maxFileSizeMb              Int      @default(25)
+  maxFilesPerOrder           Int      @default(10)
+  updatedByUserId            String?
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+
+  @@map("printing_pricing_configs")
+}
+
+model PrintingOrder {
+  id                 String                       @id @default(cuid())
+  orderNumber        String                       @unique
+  idempotencyKey     String?                      @unique
+  userId             String
+  customerId         String?
+  orderType          PrintingOrderType
+  copies             Int                          @default(1)
+  totalPages         Int                          @default(1)
+  colorMode          PrintingColorMode            @default(BW)
+  paperSize          PrintingPaperSize            @default(A4)
+  printingSide       PrintingSide                 @default(SINGLE_SIDED)
+  binding            PrintingBinding              @default(NONE)
+  lamination         Boolean                      @default(false)
+  stickFile          Boolean                      @default(false)
+  urgentPriority     Boolean                      @default(false)
+  customerName       String
+  customerEmail      String
+  customerPhone      String
+  instructions       String?
+  fulfilmentMethod   String                       @default("COUNTER_PICKUP")
+  printingCharges    Decimal                      @db.Decimal(10, 2)
+  additionalCharges  Decimal                      @db.Decimal(10, 2)
+  bulkDiscountAmount Decimal                      @default(0.00) @db.Decimal(10, 2)
+  estimatedTotal     Decimal                      @db.Decimal(10, 2)
+  confirmedTotal     Decimal?                     @db.Decimal(10, 2)
+  isPriceConfirmed   Boolean                      @default(false)
+  requiresStaffReview Boolean                     @default(false)
+  pricingSnapshot    Json
+  status             PrintingOrderStatus          @default(PENDING_REVIEW)
+  rejectionReason    String?
+  adminNotes         String?
+  paymentMethod      PrintingPaymentMethod        @default(COUNTER_CASH)
+  paymentStatus      PrintingPaymentStatus        @default(PENDING)
+  paymentReference   String?
+  paidAt             DateTime?
+  readyAt            DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime                     @default(now())
+  updatedAt          DateTime                     @updatedAt
+
+  user               User                         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  customer           Customer?                    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  documents          PrintingDocument[]
+  statusHistory      PrintingOrderStatusHistory[]
+
+  @@index([userId, createdAt])
+  @@index([customerId])
+  @@index([status, createdAt])
+  @@index([orderNumber])
+  @@map("printing_orders")
+}
+
+model PrintingDocument {
+  id               String         @id @default(cuid())
+  orderId          String?
+  uploadedByUserId String?
+  originalName     String
+  storedFilename   String
+  storagePath      String
+  mimeType         String
+  extension        String
+  sizeBytes        Int
+  sha256           String
+  detectedPages    Int?
+  pageCount        Int            @default(1)
+  pageCountSource  String         @default("MANUAL")
+  createdAt        DateTime       @default(now())
+
+  order            PrintingOrder? @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  uploadedByUser   User?          @relation(fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([uploadedByUserId])
+  @@map("printing_documents")
+}
+
+model PrintingOrderStatusHistory {
+  id              String               @id @default(cuid())
+  orderId         String
+  fromStatus      PrintingOrderStatus?
+  toStatus        PrintingOrderStatus
+  note            String?
+  changedByUserId String?
+  createdAt       DateTime             @default(now())
+
+  order           PrintingOrder        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedByUser   User?                @relation(fields: [changedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+  @@map("printing_order_status_history")
 }
