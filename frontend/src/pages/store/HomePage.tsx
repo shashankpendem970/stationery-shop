@@ -28,9 +28,9 @@ import {
   type ApiCategory,
 } from '../../api/client';
 import {
-  STOREFRONT_CATEGORY_GROUPS,
   resolveCategoryFilter,
   getCategoryGroupCount,
+  buildDynamicCategoryCards,
 } from '../../data/storefrontNavigation';
 
 interface ServiceSectionConfig {
@@ -104,8 +104,8 @@ export const HomePage: React.FC = () => {
       document.getElementById('catalog-section')?.scrollIntoView({ behavior });
     } else if (viewMode === 'categories') {
       suppressScrollSpy(800);
-      setActiveScrollTarget('/');
-      document.getElementById('categories-section')?.scrollIntoView({ behavior });
+      setActiveScrollTarget('/?view=all');
+      document.getElementById('catalog-section')?.scrollIntoView({ behavior });
     }
   }, [viewMode, prefersReducedMotion, suppressScrollSpy, setActiveScrollTarget]);
 
@@ -113,7 +113,6 @@ export const HomePage: React.FC = () => {
   useEffect(() => {
     const sectionMappings: Array<{ id: string; target: string }> = [
       { id: 'hero-section', target: '/' },
-      { id: 'categories-section', target: '/' },
       { id: 'catalog-section', target: '/?view=all' },
       { id: 'printing-services', target: '/printing-binding' },
       { id: 'stamps-seals', target: '/services?category=stamps-seals' },
@@ -304,6 +303,11 @@ export const HomePage: React.FC = () => {
     };
   }, [sortBy]);
 
+  const dynamicCategoryCards = useMemo(
+    () => buildDynamicCategoryCards(apiCategories),
+    [apiCategories]
+  );
+
   const resolvedCategory = useMemo(
     () => resolveCategoryFilter(activeCategory, apiCategories),
     [activeCategory, apiCategories]
@@ -366,78 +370,6 @@ export const HomePage: React.FC = () => {
           });
         }}
       />
-
-      {/* Six Storefront Category Cards */}
-      <section
-        id="categories-section"
-        aria-labelledby="categories-heading"
-        className="max-w-[1280px] mx-auto px-3 sm:px-6 scroll-mt-[114px] md:scroll-mt-[106px]"
-      >
-        <div className="sr-only md:not-sr-only md:flex flex-wrap items-center justify-between gap-2 mb-4">
-          <h2
-            id="categories-heading"
-            className="text-lg sm:text-xl font-serif font-bold text-[#082B59]"
-          >
-            Shop by Category
-          </h2>
-          {activeCategory && (
-            <button
-              type="button"
-              onClick={() => setCategoryFilter(null)}
-              className="text-xs text-[#0D4380] hover:text-[#082B59] hover:underline font-semibold cursor-pointer"
-            >
-              Clear Filter &times;
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 lg:gap-4">
-          {STOREFRONT_CATEGORY_GROUPS.map((group) => {
-            const Icon = group.icon;
-            const isSelected = resolvedCategory.groupId === group.id;
-            const count = getCategoryGroupCount(group, apiCategories);
-            return (
-              <button
-                key={group.id}
-                type="button"
-                onClick={() => setCategoryFilter(isSelected ? null : group.id)}
-                className={`bg-white border border-[#E2E8F0] shadow-[0_2px_10px_rgba(8,43,89,0.05)] rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 md:p-4 text-center md:text-left flex flex-col items-center md:items-start justify-center md:justify-between gap-2 md:gap-3 h-full min-h-[86px] sm:min-h-[100px] md:min-h-0 cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-[#0D4380] ${
-                  isSelected
-                    ? '!bg-[#082B59] !text-white !border-[#F4B942] ring-2 ring-[#F4B942]/50 shadow-md'
-                    : 'hover:border-[#0D4380]/50 hover:-translate-y-0.5'
-                }`}
-              >
-                <div
-                  className={`w-9 h-9 md:w-10 md:h-10 rounded-xl flex items-center justify-center transition-colors shrink-0 ${
-                    isSelected ? 'bg-white/15 text-[#F4B942]' : 'bg-[#082B59]/[0.07] text-[#082B59]'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 md:w-5 md:h-5" />
-                </div>
-
-                <div className="min-w-0 w-full">
-                  <h3
-                    className={`font-semibold text-[11px] sm:text-xs md:text-[13px] leading-tight md:leading-snug line-clamp-2 ${
-                      isSelected ? 'text-white' : 'text-[#142B4D]'
-                    }`}
-                  >
-                    {group.label}
-                  </h3>
-                  {count > 0 && (
-                    <span
-                      className={`hidden md:block text-[11px] mt-1 ${
-                        isSelected ? 'text-[#F4B942]' : 'text-[#5B6E8C]'
-                      }`}
-                    >
-                      {count} Products
-                    </span>
-                  )}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
 
       {/* Complete Live Store Catalog (Filterable & Searchable) */}
       <section
@@ -548,8 +480,8 @@ export const HomePage: React.FC = () => {
             >
               All Products
             </button>
-            {STOREFRONT_CATEGORY_GROUPS.map((group) => {
-              const active = resolvedCategory.groupId === group.id;
+            {dynamicCategoryCards.map((group) => {
+              const active = resolvedCategory.groupId === group.id || activeCategory === group.id;
               const count = getCategoryGroupCount(group, apiCategories);
               return (
                 <button

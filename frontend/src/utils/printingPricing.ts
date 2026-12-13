@@ -32,7 +32,7 @@ export const DEFAULT_PRINTING_PRICING: PrintingPricingConfig = {
   urgentPriorityCharge: 20,
   bulkDiscountThresholdPages: 100,
   bulkDiscountPercent: 10,
-  maxFileSizeMb: 25,
+  maxFileSizeMb: 50,
   maxFilesPerOrder: 10,
 };
 

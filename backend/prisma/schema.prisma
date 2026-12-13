@@ -35,10 +35,12 @@ model Category {
   name        String
   slug        String    @unique
   description String?
+  isActive    Boolean   @default(true)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   products    Product[]
 
+  @@index([isActive])
   @@map("categories")
 }
 
@@ -68,6 +70,7 @@ model Product {
   sku               String          @unique
   description       String
   sellingPrice      Decimal         @db.Decimal(10, 2)
+  mrp               Decimal?        @db.Decimal(10, 2)
   costPrice         Decimal         @db.Decimal(10, 2)
   stockQuantity     Int             @default(0)
   lowStockThreshold Int             @default(10)
@@ -368,7 +371,7 @@ model PrintingPricingConfig {
   urgentPriorityCharge       Decimal  @default(20.00) @db.Decimal(10, 2)
   bulkDiscountThresholdPages Int      @default(100)
   bulkDiscountPercent        Decimal  @default(10.00) @db.Decimal(5, 2)
-  maxFileSizeMb              Int      @default(25)
+  maxFileSizeMb              Int      @default(50)
   maxFilesPerOrder           Int      @default(10)
   updatedByUserId            String?
   createdAt                  DateTime @default(now())

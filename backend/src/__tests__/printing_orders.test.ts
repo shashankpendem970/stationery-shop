@@ -136,7 +136,7 @@ afterAll(async () => {
   // Reset pricing defaults if modified during test
   await prisma.printingPricingConfig.updateMany({
     where: { key: 'default' },
-    data: { maxFileSizeMb: 25 },
+    data: { maxFileSizeMb: 50 },
   });
 
   for (const orderId of createdOrderIds) {
@@ -226,12 +226,12 @@ describe('Digital Printing Order Management System API Suite', () => {
     expect(uploadRes.status).toBe(413);
     expect(uploadRes.body.error.code).toBe('FILE_TOO_LARGE');
 
-    // Restore 25 MB limit
+    // Restore 50 MB limit
     await request(app)
       .patch('/api/v1/printing/pricing')
       .set('Cookie', adminCookie)
       .set('X-CSRF-Token', adminCsrf)
-      .send({ maxFileSizeMb: 25 });
+      .send({ maxFileSizeMb: 50 });
   });
 
   it('4. Uploads valid 3-page PDF, DOCX, and PNG with auto page detection & private storage', async () => {

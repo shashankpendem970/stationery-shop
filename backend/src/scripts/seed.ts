@@ -1115,78 +1115,89 @@ export const BUSINESS_SERVICES_30 = [
     name: 'Round Self-Inking Rubber Stamp',
     slug: 'round-self-inking-stamp',
     categorySlug: 'stamps-seals',
-    description: 'High-speed automated circular self-inking stamp ideal for Doctors, Chartered Accountants, Notary officers, and organization logos.',
-    imageUrl: 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=600&q=80',
+    description:
+      'High-speed automated circular self-inking stamp ideal for Doctors, Chartered Accountants, Notary officers, and organization logos. Built with a durable ABS housing and internal replaceable ink pad (available in blue, black, red, or violet), it delivers thousands of crisp, smudge-free round impressions with a single press.',
+    imageUrl: '/images/services/round-self-inking-rubber-stamp.jpg',
   },
   {
     name: 'Rectangular Address & Signature Stamp',
     slug: 'rectangular-signature-stamp',
     categorySlug: 'stamps-seals',
-    description: 'Custom multi-line corporate rubber stamp for company address, GSTIN, designation, and authorized signature endorsements.',
-    imageUrl: 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=600&q=80',
+    description:
+      'Custom multi-line corporate rubber stamp for company address, GSTIN, designation, and authorized signature endorsements. Features a sturdy self-inking rectangular frame with a clear alignment window for precise placement on invoices, letterheads, cheques, and courier parcels.',
+    imageUrl: '/images/services/rectangular-address-signature-stamp.jpg',
   },
   {
     name: 'Pre-Inked Flash Stamp',
     slug: 'pre-inked-flash-stamp',
     categorySlug: 'stamps-seals',
-    description: 'Ultra-crisp high-resolution microporous foam stamp producing up to 10,000 clean impressions without ink pads.',
-    imageUrl: 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=600&q=80',
+    description:
+      'Ultra-crisp high-resolution microporous foam stamp producing up to 10,000 clean impressions without external ink pads. Engineered with flash-cured micro-cell rubber for razor-sharp fine text, logos, and signatures, housed in a compact dust-proof cap body that refills easily.',
+    imageUrl: '/images/services/pre-inked-flash-stamp.jpg',
   },
   {
     name: 'Traditional Wooden Handle Rubber Stamp',
     slug: 'wooden-handle-rubber-stamp',
     categorySlug: 'stamps-seals',
-    description: 'Durable vulcanized polymer rubber stamp mounted on polished seasoned wood, used with manual stamp ink pads.',
-    imageUrl: 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=600&q=80',
+    description:
+      'Durable vulcanized polymer rubber stamp mounted on polished seasoned wood, available in Round, Square, and Rectangular shapes for use with manual ink pads. Ideal for heavy-duty office stamping, packaging bags, craft labels, and custom oversized seals where flexible ink colour switching is needed.',
+    imageUrl: '/images/services/traditional-wooden-handle-rubber-stamp.jpg',
   },
   {
     name: 'Dater & Date-Received Stamp',
     slug: 'dater-received-stamp',
     categorySlug: 'stamps-seals',
-    description: 'Adjustable rotating band dater stamp featuring customized headers such as "Received", "Checked", "Verified", or "Paid".',
-    imageUrl: 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=600&q=80',
+    description:
+      'Adjustable rotating band dater stamp featuring customized headers such as "Received", "Checked", "Verified", or "Paid" with day-month-year wheels. Constructed with a reinforced metal-and-polymer frame and dual-colour ink pad option for fast mailroom, accounts, and warehouse date logging.',
+    imageUrl: '/images/services/dater-date-received-stamp.jpg',
   },
   {
     name: 'Automatic Numbering Machine Stamp',
     slug: 'automatic-numbering-machine',
     categorySlug: 'stamps-seals',
-    description: 'Heavy-duty steel 6-to-8 digit consecutive numbering machine stamp for book-keeping, dispatch registers, and invoices.',
-    imageUrl: 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=600&q=80',
+    description:
+      'Heavy-duty steel 6-to-8 digit consecutive numbering machine stamp for book-keeping, dispatch registers, and invoices. Equipped with precision steel number wheels, automatic advance settings (repeat, consecutive, duplicate, triplicate), and a cushioned ergonomic handle for high-volume sequential numbering.',
+    imageUrl: '/images/services/automatic-numbering-machine-stamp.jpg',
   },
   {
     name: 'Pocket / Pen Stamp',
     slug: 'pocket-pen-stamp',
     categorySlug: 'stamps-seals',
-    description: 'Compact collapsible clip-on stamp designed for medical rounds, inspecting officers, and mobile field executives.',
-    imageUrl: 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=600&q=80',
+    description:
+      'Compact collapsible clip-on stamp designed for medical rounds, inspecting officers, and mobile field executives. Slim pocket-sized casing with a built-in self-inking pad opens and locks with one hand, making it easy to carry in shirt pockets, lab coats, or travel kits.',
+    imageUrl: '/images/services/pocket-pen-stamp.jpg',
   },
   {
     name: 'Embossing Seal & Notary Wax Stamp',
     slug: 'embossing-notary-seal',
     categorySlug: 'stamps-seals',
-    description: 'Cast metal hand-press crimping die creating raised 3D tactile embossed impressions for certificates and legal agreements.',
-    imageUrl: 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=600&q=80',
+    description:
+      'Cast metal hand-press crimping die creating raised 3D tactile embossed impressions for certificates and legal agreements, paired with traditional brass wax-seal options. Built for advocates, notaries, educational institutions, and official corporate seal authentication on thick paper and envelopes.',
+    imageUrl: '/images/services/embossing-seal-notary-wax-stamp.jpg',
   },
   {
     name: 'Multi-Colour Self-Inking Stamp',
     slug: 'multi-colour-stamp',
     categorySlug: 'stamps-seals',
-    description: 'Custom multi-compartment ink cartridge stamp allowing distinct colors for company logo and text in a single press.',
-    imageUrl: 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=600&q=80',
+    description:
+      'Custom multi-compartment ink cartridge stamp allowing distinct colours for company logo and text in a single press. Precision laser-cut ink pad separates colour zones cleanly without bleeding, ideal for branded office correspondence, school awards, and promotional packaging.',
+    imageUrl: '/images/services/multi-colour-self-inking-stamp.jpg',
   },
   {
     name: 'Heavy-Duty Metal Frame Stamp',
     slug: 'heavy-duty-metal-stamp',
     categorySlug: 'stamps-seals',
-    description: 'Reinforced industrial steel frame self-inking stamp engineered for high-volume banking, courier, and warehouse operations.',
-    imageUrl: 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=600&q=80',
+    description:
+      'Reinforced industrial steel frame self-inking stamp engineered for high-volume banking, courier, and warehouse operations. Features smooth dual-spring action, anti-slip rubber base feet, and a rugged metal chassis built to withstand thousands of daily impressions without frame flex.',
+    imageUrl: '/images/services/heavy-duty-metal-frame-stamp.jpg',
   },
   {
     name: 'Custom Logo & Monogram Polymer Stamp',
     slug: 'custom-logo-polymer-stamp',
     categorySlug: 'stamps-seals',
-    description: 'High-definition digital vector artwork engraving for branded shopping bags, thank you cards, and craft packaging.',
-    imageUrl: 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=600&q=80',
+    description:
+      'High-definition digital vector artwork engraving for branded shopping bags, thank you cards, and craft packaging. Deep-etched polymer die mounted on a solid hardwood block with matching ink pad delivers clean, detailed logo and monogram impressions on paper, kraft boxes, and cardstock.',
+    imageUrl: '/images/services/custom-logo-monogram-polymer-stamp.jpg',
   },
 
   // Printing Services (14)

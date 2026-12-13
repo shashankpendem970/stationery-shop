@@ -19,16 +19,17 @@ function slugify(text: string): string {
 }
 
 export function formatProductResponse(p: any) {
+  const sellingPrice = Number(p.sellingPrice);
   return {
     id: p.id,
     name: p.name,
     slug: p.slug,
     sku: p.sku,
     description: p.description,
-    sellingPrice: Number(p.sellingPrice),
+    sellingPrice,
     costPrice: Number(p.costPrice),
-    price: Number(p.sellingPrice), // frontend convenience alias
-    originalPrice: Number(p.sellingPrice), // exact supplier price with zero markup
+    price: sellingPrice, // frontend convenience alias
+    originalPrice: sellingPrice, // single selling price
     unit: p.unit || 'Pcs',
     stockQuantity: p.stockQuantity,
     stock: p.stockQuantity, // frontend convenience alias
@@ -41,7 +42,7 @@ export function formatProductResponse(p: any) {
     categoryName: p.category?.name || '',
     brand: p.brand || 'Maa Tarini',
     hsnCode: p.hsnCode || '4820',
-    gstRate: p.gstRate || 12,
+    gstRate: p.gstRate ?? 12,
     rating: Number(p.rating || 5.0),
     reviewCount: p.reviewCount || 0,
     createdAt: p.createdAt,
@@ -63,14 +64,21 @@ export async function getProducts(req: Request, res: Response, next: NextFunctio
       where.isActive = true;
     }
 
-    // Category filter by ID or slug; exclude automated test-supplies from unfiltered active listings
+    // Category filter by ID or slug; exclude automated test-supplies and inactive categories from active storefront listings
     if (category && category !== 'all') {
-      where.OR = [
-        { categoryId: category },
-        { category: { slug: category } },
+      where.AND = [
+        ...(Array.isArray(where.AND) ? where.AND : []),
+        {
+          OR: [
+            { categoryId: category },
+            { category: { slug: category } },
+          ],
+        },
+        ...(where.isActive === true ? [{ category: { isActive: true } }] : []),
       ];
     } else if (where.isActive === true) {
       where.category = {
+        isActive: true,
         slug: { not: 'test-supplies' },
       };
     }
@@ -79,6 +87,7 @@ export async function getProducts(req: Request, res: Response, next: NextFunctio
     if (search && search.trim()) {
       const term = search.trim();
       where.AND = [
+        ...(Array.isArray(where.AND) ? where.AND : []),
         {
           OR: [
             { name: { contains: term, mode: 'insensitive' } },
@@ -100,6 +109,8 @@ export async function getProducts(req: Request, res: Response, next: NextFunctio
       orderBy = { rating: 'desc' };
     } else if (sortBy === 'name') {
       orderBy = { name: 'asc' };
+    } else if (sortBy === 'createdAt') {
+      orderBy = { createdAt: 'desc' };
     }
 
     const skip = (page - 1) * limit;
@@ -204,7 +215,7 @@ export async function createProduct(req: Request, res: Response, next: NextFunct
           sku: input.sku.toUpperCase(),
           description: input.description,
           sellingPrice: new Prisma.Decimal(input.sellingPrice),
-          costPrice: new Prisma.Decimal(input.costPrice),
+          costPrice: new Prisma.Decimal(input.costPrice ?? input.sellingPrice),
           stockQuantity: input.stockQuantity,
           lowStockThreshold: input.lowStockThreshold,
           imageUrl: input.imageUrl || null,
@@ -297,32 +308,52 @@ export async function updateProduct(req: Request, res: Response, next: NextFunct
       }
     }
 
-    const updated = await prisma.product.update({
-      where: { id },
-      data: {
-        ...(input.name !== undefined && { name: input.name }),
-        ...(input.slug !== undefined && { slug: input.slug }),
-        ...(input.sku !== undefined && { sku: input.sku.toUpperCase() }),
-        ...(input.description !== undefined && { description: input.description }),
-        ...(input.sellingPrice !== undefined && {
-          sellingPrice: new Prisma.Decimal(input.sellingPrice),
-        }),
-        ...(input.costPrice !== undefined && {
-          costPrice: new Prisma.Decimal(input.costPrice),
-        }),
-        ...(input.lowStockThreshold !== undefined && {
-          lowStockThreshold: input.lowStockThreshold,
-        }),
-        ...(input.imageUrl !== undefined && { imageUrl: input.imageUrl || null }),
-        ...(input.isActive !== undefined && { isActive: input.isActive }),
-        ...(input.categoryId !== undefined && { categoryId: resolvedCategoryId }),
-        ...(input.brand !== undefined && { brand: input.brand }),
-        ...(input.hsnCode !== undefined && { hsnCode: input.hsnCode }),
-        ...(input.gstRate !== undefined && { gstRate: input.gstRate }),
-      },
-      include: {
-        category: { select: { id: true, name: true, slug: true } },
-      },
+    const updated = await prisma.$transaction(async (tx) => {
+      const product = await tx.product.update({
+        where: { id },
+        data: {
+          ...(input.name !== undefined && { name: input.name }),
+          ...(input.slug !== undefined && { slug: input.slug }),
+          ...(input.sku !== undefined && { sku: input.sku.toUpperCase() }),
+          ...(input.description !== undefined && { description: input.description }),
+          ...(input.sellingPrice !== undefined && {
+            sellingPrice: new Prisma.Decimal(input.sellingPrice),
+          }),
+          ...(input.costPrice !== undefined && {
+            costPrice: new Prisma.Decimal(input.costPrice),
+          }),
+          ...(input.stockQuantity !== undefined && {
+            stockQuantity: input.stockQuantity,
+          }),
+          ...(input.lowStockThreshold !== undefined && {
+            lowStockThreshold: input.lowStockThreshold,
+          }),
+          ...(input.imageUrl !== undefined && { imageUrl: input.imageUrl || null }),
+          ...(input.isActive !== undefined && { isActive: input.isActive }),
+          ...(input.categoryId !== undefined && { categoryId: resolvedCategoryId }),
+          ...(input.brand !== undefined && { brand: input.brand }),
+          ...(input.hsnCode !== undefined && { hsnCode: input.hsnCode }),
+          ...(input.gstRate !== undefined && { gstRate: input.gstRate }),
+        },
+        include: {
+          category: { select: { id: true, name: true, slug: true } },
+        },
+      });
+
+      if (input.stockQuantity !== undefined && input.stockQuantity !== existing.stockQuantity) {
+        const delta = input.stockQuantity - existing.stockQuantity;
+        await tx.stockMovement.create({
+          data: {
+            productId: id,
+            movementType: 'AUDIT_ADJUSTMENT',
+            quantityDelta: delta,
+            reason: 'Stock updated from Product Management console',
+            createdByUserId: req.user?.userId,
+          },
+        });
+      }
+
+      return product;
     });
 
     return res.status(200).json({
@@ -338,10 +369,39 @@ export async function updateProduct(req: Request, res: Response, next: NextFunct
 export async function deleteProduct(req: Request, res: Response, next: NextFunction) {
   try {
     const { id } = req.params;
+    const permanent = req.query.permanent === 'true';
 
-    const existing = await prisma.product.findUnique({ where: { id } });
+    const existing = await prisma.product.findUnique({
+      where: { id },
+      include: {
+        _count: {
+          select: { orderItems: true },
+        },
+      },
+    });
     if (!existing) {
       throw new AppError(`Product with ID "${id}" was not found.`, 404, 'PRODUCT_NOT_FOUND');
+    }
+
+    if (permanent) {
+      if (existing._count.orderItems > 0) {
+        throw new AppError(
+          `Cannot permanently delete "${existing.name}" because it is referenced in ${existing._count.orderItems} customer order(s). It can be deactivated instead.`,
+          409,
+          'PRODUCT_IN_ORDERS'
+        );
+      }
+
+      await prisma.$transaction(async (tx) => {
+        await tx.stockMovement.deleteMany({ where: { productId: id } });
+        await tx.product.delete({ where: { id } });
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: `Product "${existing.name}" permanently deleted.`,
+        data: { id, deleted: true },
+      });
     }
 
     // Soft delete (deactivate) to safely preserve order and stock history
@@ -354,6 +414,28 @@ export async function deleteProduct(req: Request, res: Response, next: NextFunct
       success: true,
       message: `Product "${existing.name}" deactivated successfully.`,
       data: { id: deactivated.id, isActive: deactivated.isActive },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function uploadProductImageHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.file) {
+      throw new AppError('No image file uploaded. Please select an image.', 400, 'NO_FILE_UPLOADED');
+    }
+
+    const imageUrl = `/uploads/products/${req.file.filename}`;
+    return res.status(201).json({
+      success: true,
+      message: 'Product image uploaded successfully.',
+      data: {
+        imageUrl,
+        filename: req.file.filename,
+        size: req.file.size,
+        mimetype: req.file.mimetype,
+      },
     });
   } catch (err) {
     next(err);

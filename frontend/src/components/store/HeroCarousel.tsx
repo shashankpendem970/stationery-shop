@@ -1,15 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  ArrowRight,
-  Layers,
+  MessageCircle,
   Percent,
   Printer,
-  ShieldCheck,
-  Sparkles,
+  UploadCloud,
 } from 'lucide-react';
 
+const WHATSAPP_ENQUIRY_URL =
+  'https://wa.me/917386480520?text=Hello%21%20I%20would%20like%20to%20enquire%20about%20your%20stationery%20products%20and%20services.';
+
 interface HeroCarouselProps {
-  onShopNow: () => void;
+  onShopNow?: () => void;
 }
 
 const SLIDE_DURATION_MS = 3000;
@@ -17,13 +19,11 @@ const TRANSITION_DURATION_MS = 700;
 const SWIPE_THRESHOLD_PX = 40;
 
 interface MaaTariniSlideProps {
-  onShopNow: () => void;
   isClone?: boolean;
   isActive: boolean;
 }
 
 const MaaTariniSlide: React.FC<MaaTariniSlideProps> = ({
-  onShopNow,
   isClone = false,
   isActive,
 }) => {
@@ -73,33 +73,27 @@ const MaaTariniSlide: React.FC<MaaTariniSlideProps> = ({
             Your trusted destination for stationery, books and printing services in Medchal.
           </p>
 
-          {/* Three Trust Indicators (Tablet & Desktop) */}
-          <div className="hidden md:flex flex-wrap items-center justify-start gap-2.5 pt-0.5">
-            <span className="glass-hero-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-white border-[#F4B942]/35">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#F4B942] shrink-0" />
-              <span>Trusted Shop</span>
-            </span>
-            <span className="glass-hero-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-white border-[#F4B942]/35">
-              <Layers className="w-3.5 h-3.5 text-[#F4B942] shrink-0" />
-              <span>Wide Range</span>
-            </span>
-            <span className="glass-hero-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-white border-[#F4B942]/35">
-              <Sparkles className="w-3.5 h-3.5 text-[#F4B942] shrink-0" />
-              <span>Great Service</span>
-            </span>
-          </div>
-
-          {/* White Rounded Shop Now CTA with Navy Arrow */}
-          <div className="pt-1 flex items-center justify-start">
-            <button
-              type="button"
+          {/* Hero CTA Buttons: Upload & Order (Primary) & WhatsApp Us (Secondary) */}
+          <div className="pt-1 flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-2.5">
+            <Link
+              to="/printing-binding"
               tabIndex={isActive && !isClone ? 0 : -1}
-              onClick={onShopNow}
-              className="inline-flex items-center justify-center gap-1.5 md:gap-2 bg-white hover:bg-[#F5F7FB] text-[#082B59] font-bold text-[11px] sm:text-xs md:text-sm px-3.5 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-3 rounded-full shadow-lg transition-all active:scale-[0.98] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#F4B942] focus:ring-offset-2 focus:ring-offset-[#082B59]"
+              className="inline-flex items-center justify-center gap-1.5 md:gap-2 min-h-[36px] sm:min-h-[40px] md:min-h-[44px] bg-[#F4B942] hover:bg-[#F6C863] text-[#061D40] border border-[#F4B942] font-bold text-[11px] sm:text-xs md:text-sm px-4 py-1.5 sm:px-5 sm:py-2 md:px-6 md:py-2.5 rounded-full shadow-[0_6px_20px_rgba(244,185,66,0.35)] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#082B59] whitespace-nowrap"
             >
-              <span>Shop Now</span>
-              <ArrowRight className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#082B59]" />
-            </button>
+              <UploadCloud className="w-4 h-4 md:w-[18px] md:h-[18px] text-[#061D40] shrink-0" />
+              <span>Upload &amp; Order</span>
+            </Link>
+
+            <a
+              href={WHATSAPP_ENQUIRY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              tabIndex={isActive && !isClone ? 0 : -1}
+              className="inline-flex items-center justify-center gap-1.5 md:gap-2 min-h-[36px] sm:min-h-[40px] md:min-h-[44px] bg-[#16A34A] hover:bg-[#15803D] text-white border border-[#25D366]/70 font-semibold text-[11px] sm:text-xs md:text-sm px-4 py-1.5 sm:px-4 sm:py-2 md:px-5 md:py-2.5 rounded-full shadow-md transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#25D366] focus:ring-offset-2 focus:ring-offset-[#082B59] whitespace-nowrap"
+            >
+              <MessageCircle className="w-3.5 h-3.5 md:w-4 md:h-4 text-white shrink-0" />
+              <span>WhatsApp Us</span>
+            </a>
           </div>
         </div>
 
@@ -201,7 +195,7 @@ const BulkDiscountSlide: React.FC<BulkDiscountSlideProps> = ({ isActive }) => {
   );
 };
 
-export const HeroCarousel: React.FC<HeroCarouselProps> = ({ onShopNow }) => {
+export const HeroCarousel: React.FC<HeroCarouselProps> = () => {
   // Track index 0 = Slide 1, 1 = Slide 2, 2 = Cloned Slide 1 (for continuous left-slide wrap)
   const [trackIndex, setTrackIndex] = useState<0 | 1 | 2>(0);
   const [isTransitionDisabled, setIsTransitionDisabled] = useState(false);
@@ -407,9 +401,9 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ onShopNow }) => {
               : 'flex w-full transition-transform duration-700 ease-in-out will-change-transform'
           }
         >
-          <MaaTariniSlide onShopNow={onShopNow} isActive={activeSlide === 0} />
+          <MaaTariniSlide isActive={activeSlide === 0} />
           <BulkDiscountSlide isActive={activeSlide === 1} />
-          <MaaTariniSlide onShopNow={onShopNow} isClone isActive={false} />
+          <MaaTariniSlide isClone isActive={false} />
         </div>
       </div>
 

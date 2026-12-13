@@ -12,7 +12,7 @@ export async function handlePrintingDocumentUpload(
 ) {
   try {
     const config = await getActivePricingConfig();
-    const maxFileSizeMb = Math.max(1, Math.min(100, config.maxFileSizeMb || 25));
+    const maxFileSizeMb = Math.max(1, Math.min(100, config.maxFileSizeMb || 50));
     const maxBytes = maxFileSizeMb * 1024 * 1024;
 
     const upload = multer({

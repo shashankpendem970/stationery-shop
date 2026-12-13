@@ -12,7 +12,24 @@ const decimalPriceValidator = z
     message: 'Price cannot be negative',
   });
 
-export const createProductSchema = z.object({
+const imageUrlValidator = z
+  .string()
+  .trim()
+  .refine(
+    (val) => {
+      if (!val) return true;
+      if (val.startsWith('/uploads/') || val.startsWith('/images/')) return true;
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    },
+    { message: 'Image URL must be a valid HTTP(S) URL or uploaded /uploads/ path' }
+  );
+
+const baseProductSchema = z.object({
   name: z.string().trim().min(2, 'Product name must have at least 2 characters').max(200),
   slug: z.string().trim().min(2).max(200).optional(),
   sku: z
@@ -23,7 +40,7 @@ export const createProductSchema = z.object({
     .regex(/^[a-zA-Z0-9\-_.]+$/, 'SKU may only contain letters, numbers, hyphens, underscores, or dots'),
   description: z.string().trim().min(3, 'Product description is required'),
   sellingPrice: decimalPriceValidator,
-  costPrice: decimalPriceValidator,
+  costPrice: decimalPriceValidator.optional(),
   stockQuantity: z
     .number()
     .int('Stock quantity must be a whole number')
@@ -34,15 +51,17 @@ export const createProductSchema = z.object({
     .int('Low stock threshold must be a whole number')
     .min(0, 'Threshold cannot be negative')
     .default(10),
-  imageUrl: z.string().trim().url('Image URL must be valid').optional().or(z.literal('')),
+  imageUrl: imageUrlValidator.optional().nullable().or(z.literal('')),
   isActive: z.boolean().default(true),
   categoryId: z.string().trim().min(1, 'Category is required'),
-  brand: z.string().trim().min(1).default('Maa Tarini'),
+  brand: z.string().trim().min(1, 'Brand is required').default('Maa Tarini'),
   hsnCode: z.string().trim().default('4820'),
   gstRate: z.number().int().min(0).max(28).default(12),
 });
 
-export const updateProductSchema = createProductSchema.partial();
+export const createProductSchema = baseProductSchema;
+
+export const updateProductSchema = baseProductSchema.partial();
 
 export const productQuerySchema = z.object({
   category: z.string().trim().optional(),

@@ -1,20 +1,81 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { MapPin, Phone, Clock, ShieldCheck, Printer, Stamp, BookMarked, ExternalLink } from 'lucide-react';
-import { STOREFRONT_CATEGORY_GROUPS } from '../../data/storefrontNavigation';
-import { SHOP_CONTACT } from '../../data/assistedServices';
+import React, { useEffect, useState } from 'react';
+import {
+  MapPin,
+  Phone,
+  Clock,
+  MessageCircle,
+  ExternalLink,
+  ShieldCheck,
+  FileText,
+  RotateCcw,
+  X,
+} from 'lucide-react';
+import { SHOP_CONTACT, buildWhatsAppUrl } from '../../data/assistedServices';
 import { BrandLogo } from './BrandLogo';
 
+const GOOGLE_MAPS_URL = 'https://share.google/pXV6b5kSFfxvo5ix6';
+const SHOP_ADDRESS =
+  'Kandlakoya Road, Medchal, Kandlakoya, Hyderabad, Telangana – 501401, India';
+
+type LegalDocKey = 'privacy' | 'terms' | 'refund';
+
+const LEGAL_DOCS: Record<
+  LegalDocKey,
+  { title: string; updated: string; paragraphs: string[] }
+> = {
+  privacy: {
+    title: 'Privacy Policy',
+    updated: 'Effective 2026',
+    paragraphs: [
+      'Maa Tarini Stationery & Book House respects your privacy. We collect only the contact details, delivery address, and order information necessary to process your stationery orders, printing & binding requests, and assisted online services.',
+      'Uploaded printing documents are stored in private server storage solely for fulfilling your print job and are not shared with third parties.',
+      `For any privacy questions or data removal requests, please call us at ${SHOP_CONTACT.phoneDisplay} or visit our store in Medchal.`,
+    ],
+  },
+  terms: {
+    title: 'Terms & Conditions',
+    updated: 'Effective 2026',
+    paragraphs: [
+      'All stationery prices, printing rates, and service fees are displayed transparently in Indian Rupees (INR). Product availability is subject to live store stock.',
+      'For printing, binding, and custom stamp orders, customers are responsible for verifying document formatting, page counts, and spelling before final confirmation.',
+      'Assisted online services (Passport, PAN, EPFO, and portal filings) are provided as guidance and filing support; official processing timelines depend on the respective government portals.',
+    ],
+  },
+  refund: {
+    title: 'Refund & Cancellation Policy',
+    updated: 'Effective 2026',
+    paragraphs: [
+      'Stationery items purchased in-store or online may be exchanged or refunded within 7 days if unused, unopened, and accompanied by the original bill.',
+      'Custom printing, binding, lamination, and custom rubber stamp orders cannot be cancelled or refunded once production has started, except in cases of store-side print defects.',
+      `To request a cancellation or report an issue with your order, please contact us at ${SHOP_CONTACT.phoneDisplay} during store hours (${SHOP_CONTACT.openingHours}).`,
+    ],
+  },
+};
+
 export const Footer: React.FC = () => {
+  const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocKey | null>(null);
+
+  useEffect(() => {
+    if (!activeLegalDoc) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveLegalDoc(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeLegalDoc]);
+
+  const activeDoc = activeLegalDoc ? LEGAL_DOCS[activeLegalDoc] : null;
+
   return (
-    <footer className="bg-[#061D40] text-slate-300 pt-10 sm:pt-12 pb-8 border-t border-white/15">
+    <footer className="bg-[#061D40] text-slate-300 pt-10 sm:pt-12 pb-8 border-t border-[#F4B942]/30">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/15">
-          {/* Shop Information */}
-          <div className="space-y-4">
+        {/* Three Main Columns */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 pb-10">
+          {/* Column 1: About Our Shop */}
+          <div className="md:col-span-2 lg:col-span-5 space-y-4">
             <div className="flex items-center gap-3">
               <BrandLogo
-                heightClassName="h-16 sm:h-18"
+                heightClassName="h-14 sm:h-16"
                 tone="dark"
                 loading="lazy"
               />
@@ -22,182 +83,184 @@ export const Footer: React.FC = () => {
                 <span className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-white block">
                   Maa Tarini
                 </span>
-                <span className="text-[10px] text-[#F4B942] font-mono tracking-wider uppercase">
+                <span className="text-[11px] text-[#F4B942] font-mono tracking-wider uppercase block">
                   Stationery &amp; Book House
                 </span>
               </div>
             </div>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Your trusted neighbourhood stationery and book shop in Medchal. For the past 6 years, we&apos;ve been providing quality stationery, school supplies, art materials, and office essentials for students, families, and professionals.
-            </p>
-            <p className="text-xs font-semibold text-[#DBEAFE] tracking-wide">
-              Serving Medchal since 2020
-            </p>
-            <div className="pt-1 text-xs space-y-2.5 text-slate-300">
-              <div className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-[#60A5FA] shrink-0 mt-0.5" />
+
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F4B942]/10 border border-[#F4B942]/30 text-[#F4B942] text-xs font-semibold tracking-wide">
+              <span>Serving Medchal since 2019</span>
+            </div>
+
+            <div className="pt-1 text-xs sm:text-[13px] space-y-3 text-slate-300">
+              <div className="flex items-start gap-2.5">
+                <MapPin className="w-4 h-4 text-[#F4B942] shrink-0 mt-0.5" />
                 <a
-                  href="https://share.google/pXV6b5kSFfxvo5ix6"
+                  href={GOOGLE_MAPS_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-slate-200 hover:text-[#DBEAFE] transition-colors underline decoration-slate-500 underline-offset-2 leading-relaxed inline-flex flex-wrap items-center gap-1"
+                  className="text-slate-200 hover:text-[#F4B942] transition-colors leading-relaxed"
                   aria-label="Open Maa Tarini Stationery & Book House location in Google Maps"
                 >
-                  <span>
-                    Kandlakoya Road, Medchal, Kandlakoya, Hyderabad, Telangana – 501401, India
-                  </span>
-                  <ExternalLink className="w-3 h-3 text-[#60A5FA] shrink-0 inline" />
+                  {SHOP_ADDRESS}
                 </a>
               </div>
-              <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-[#60A5FA] shrink-0" />
-                <span>
-                  Call us:{' '}
-                  <a
-                    href={SHOP_CONTACT.callHref}
-                    aria-label={`Call Maa Tarini Stationery & Book House at ${SHOP_CONTACT.phoneDisplay}`}
-                    className="text-slate-100 hover:text-[#DBEAFE] font-semibold underline decoration-slate-500 underline-offset-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA] rounded"
-                  >
-                    {SHOP_CONTACT.phoneDisplay}
-                  </a>
-                </span>
+
+              <div className="flex items-center gap-2.5">
+                <Phone className="w-4 h-4 text-[#F4B942] shrink-0" />
+                <a
+                  href={SHOP_CONTACT.callHref}
+                  aria-label={`Call Maa Tarini Stationery & Book House at ${SHOP_CONTACT.phoneDisplay}`}
+                  className="text-slate-100 hover:text-[#F4B942] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B942] rounded"
+                >
+                  +91 {SHOP_CONTACT.phoneDisplay}
+                </a>
               </div>
-              <div className="flex items-start gap-2">
-                <Clock className="w-4 h-4 text-[#60A5FA] shrink-0 mt-0.5" />
+
+              <div className="flex items-start gap-2.5">
+                <Clock className="w-4 h-4 text-[#F4B942] shrink-0 mt-0.5" />
                 <span>{SHOP_CONTACT.openingHours}</span>
               </div>
             </div>
           </div>
 
-          {/* Product Categories */}
-          <div>
-            <h4 className="text-white font-semibold text-sm uppercase tracking-wider mb-4">
-              Shop by Category
-            </h4>
-            <ul className="space-y-2 text-xs sm:text-sm">
-              {STOREFRONT_CATEGORY_GROUPS.map((cat) => (
-                <li key={cat.id}>
-                  <Link
-                    to={`/?category=${cat.id}`}
-                    className="text-slate-300 hover:text-[#F4B942] transition-colors inline-block py-0.5"
-                  >
-                    {cat.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Commercial Workshop Services */}
-          <div>
-            <h4 className="text-white font-semibold text-sm uppercase tracking-wider mb-4">
-              Workshop Services
+          {/* Column 2: Legal */}
+          <div className="lg:col-span-4">
+            <h4 className="text-white font-semibold text-sm uppercase tracking-wider mb-4 pb-2 border-b border-[#F4B942]/30 inline-block">
+              Legal
             </h4>
             <ul className="space-y-2.5 text-xs sm:text-sm">
               <li>
-                <Link
-                  to="/printing-binding?category=printing-services"
-                  className="inline-flex items-center gap-2 text-slate-300 hover:text-[#93C5FD] transition-colors"
+                <button
+                  type="button"
+                  onClick={() => setActiveLegalDoc('privacy')}
+                  className="group inline-flex items-center gap-2.5 text-slate-300 hover:text-[#F4B942] transition-all duration-200 hover:translate-x-0.5 py-0.5 cursor-pointer text-left"
                 >
-                  <Printer className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" />
-                  <span>Digital &amp; Colour Printing</span>
-                </Link>
+                  <ShieldCheck className="w-4 h-4 text-[#F4B942] shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                  <span>Privacy Policy</span>
+                </button>
               </li>
               <li>
-                <Link
-                  to="/services?category=stamps-seals"
-                  className="inline-flex items-center gap-2 text-slate-300 hover:text-[#93C5FD] transition-colors"
+                <button
+                  type="button"
+                  onClick={() => setActiveLegalDoc('terms')}
+                  className="group inline-flex items-center gap-2.5 text-slate-300 hover:text-[#F4B942] transition-all duration-200 hover:translate-x-0.5 py-0.5 cursor-pointer text-left"
                 >
-                  <Stamp className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" />
-                  <span>Custom Stamps &amp; Seals</span>
-                </Link>
+                  <FileText className="w-4 h-4 text-[#F4B942] shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                  <span>Terms &amp; Conditions</span>
+                </button>
               </li>
               <li>
-                <Link
-                  to="/printing-binding?category=binding-services"
-                  className="inline-flex items-center gap-2 text-slate-300 hover:text-[#93C5FD] transition-colors"
+                <button
+                  type="button"
+                  onClick={() => setActiveLegalDoc('refund')}
+                  className="group inline-flex items-center gap-2.5 text-slate-300 hover:text-[#F4B942] transition-all duration-200 hover:translate-x-0.5 py-0.5 cursor-pointer text-left"
                 >
-                  <BookMarked className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" />
-                  <span>Thesis &amp; Spiral Binding</span>
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/online-services"
-                  className="inline-flex items-center gap-2 text-slate-300 hover:text-[#F4B942] transition-colors"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#F4B942] shrink-0" />
-                  <span>Online Services (Passport, PAN, EPFO)</span>
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/admin"
-                  className="text-[#93C5FD] hover:text-[#DBEAFE] font-medium inline-block pt-1"
-                >
-                  Staff POS &amp; Admin Console &rarr;
-                </Link>
+                  <RotateCcw className="w-4 h-4 text-[#F4B942] shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                  <span>Refund &amp; Cancellation Policy</span>
+                </button>
               </li>
             </ul>
-
-            <div className="mt-6 pt-4 border-t border-[#1E3A63]">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                Accepted In-Store &amp; Online
-              </p>
-              <div className="flex flex-wrap gap-1.5 text-[11px] font-mono">
-                <span className="bg-white/10 px-2 py-0.5 rounded text-[#DBEAFE] border border-white/15">
-                  UPI / QR
-                </span>
-                <span className="bg-white/10 px-2 py-0.5 rounded text-[#DBEAFE] border border-white/15">
-                  Google Pay
-                </span>
-                <span className="bg-white/10 px-2 py-0.5 rounded text-[#DBEAFE] border border-white/15">
-                  PhonePe
-                </span>
-                <span className="bg-white/10 px-2 py-0.5 rounded text-[#DBEAFE] border border-white/15">
-                  Cash on Counter
-                </span>
-              </div>
-            </div>
           </div>
 
-          {/* Store Promise & Customer Care */}
-          <div className="bg-white/6 p-4 rounded-2xl border border-white/15 space-y-3 backdrop-blur-sm">
-            <div className="flex items-center gap-2 text-[#DBEAFE] font-semibold text-xs uppercase tracking-wider">
-              <ShieldCheck className="w-4 h-4 text-[#60A5FA] shrink-0" />
-              <span>Maa Tarini Assurance</span>
-            </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Every notebook, pen, and art supply is checked for genuine brand authenticity with transparent GST billing and zero hidden markup.
-            </p>
-            <div className="text-[11px] text-slate-200 bg-[#0B1F3A]/80 p-3 rounded-xl border border-white/10 space-y-1.5">
-              <p className="font-semibold text-white">Quick Customer Links</p>
-              <div className="flex flex-wrap gap-x-3 gap-y-1">
-                <Link to="/cart" className="text-[#93C5FD] hover:text-white hover:underline">
-                  Shopping Cart
-                </Link>
-                <Link to="/printing-binding" className="text-[#93C5FD] hover:text-white hover:underline">
-                  Request Quote
-                </Link>
-                <Link to="/pricing" className="text-[#93C5FD] hover:text-white hover:underline">
-                  Pricing
-                </Link>
-                <Link to="/login" className="text-[#93C5FD] hover:text-white hover:underline">
-                  Sign In
-                </Link>
-              </div>
-            </div>
+          {/* Column 3: Contact Us */}
+          <div className="lg:col-span-3">
+            <h4 className="text-white font-semibold text-sm uppercase tracking-wider mb-4 pb-2 border-b border-[#F4B942]/30 inline-block">
+              Contact Us
+            </h4>
+            <ul className="space-y-2.5 text-xs sm:text-sm">
+              <li>
+                <a
+                  href={SHOP_CONTACT.callHref}
+                  className="group inline-flex items-center gap-2.5 text-slate-300 hover:text-[#F4B942] transition-all duration-200 hover:translate-x-0.5 py-0.5"
+                >
+                  <Phone className="w-4 h-4 text-[#F4B942] shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                  <span>Call Us ({SHOP_CONTACT.phoneDisplay})</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={buildWhatsAppUrl(SHOP_CONTACT.generalWhatsappMessage)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex items-center gap-2.5 text-slate-300 hover:text-[#F4B942] transition-all duration-200 hover:translate-x-0.5 py-0.5"
+                >
+                  <MessageCircle className="w-4 h-4 text-[#F4B942] shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                  <span>WhatsApp</span>
+                  <ExternalLink className="w-3 h-3 opacity-60 shrink-0" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href={GOOGLE_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex items-center gap-2.5 text-slate-300 hover:text-[#F4B942] transition-all duration-200 hover:translate-x-0.5 py-0.5"
+                >
+                  <MapPin className="w-4 h-4 text-[#F4B942] shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                  <span>Get Directions</span>
+                  <ExternalLink className="w-3 h-3 opacity-60 shrink-0" />
+                </a>
+              </li>
+            </ul>
           </div>
         </div>
 
-        {/* Bottom Credits & Copyright */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400 text-center sm:text-left">
+        {/* Thin Divider & Bottom Credits */}
+        <div className="pt-6 border-t border-[#F4B942]/25 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-400 text-center sm:text-left">
           <p>
-            &copy; 2026 Maa Tarini Stationery &amp; Book House. Serving Medchal since 2020.
+            &copy; 2026 Maa Tarini Stationery &amp; Book House. All Rights Reserved.
           </p>
-          <p>Kandlakoya Road, Medchal, Hyderabad, Telangana – 501401</p>
+          <p className="text-slate-300">
+            Website designed, built &amp; managed by{' '}
+            <span className="text-[#F4B942] font-semibold">Shashank &amp; Surya</span>
+          </p>
         </div>
       </div>
+
+      {/* Legal Policy Modal */}
+      {activeDoc && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="footer-legal-title"
+          onClick={() => setActiveLegalDoc(null)}
+        >
+          <div
+            className="bg-white text-[#142B4D] rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-[#DFE6F0] space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 pb-3 border-b border-[#DFE6F0]">
+              <div>
+                <h3
+                  id="footer-legal-title"
+                  className="text-lg font-serif font-bold text-[#082B59]"
+                >
+                  {activeDoc.title}
+                </h3>
+                <p className="text-[11px] text-[#5B6E8C] mt-0.5">
+                  Maa Tarini Stationery &amp; Book House &bull; {activeDoc.updated}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveLegalDoc(null)}
+                aria-label="Close legal dialog"
+                className="p-1.5 rounded-lg text-[#5B6E8C] hover:text-[#082B59] hover:bg-[#F5F7FB] transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="space-y-3 text-xs sm:text-sm text-[#334155] leading-relaxed">
+              {activeDoc.paragraphs.map((p, idx) => (
+                <p key={idx}>{p}</p>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </footer>
   );
 };

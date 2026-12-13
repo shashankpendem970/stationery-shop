@@ -23,7 +23,7 @@ export const MobileBottomNav: React.FC = () => {
       navigate('/?view=categories');
       return;
     }
-    const el = document.getElementById('categories-section');
+    const el = document.getElementById('catalog-section');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
     } else {
@@ -51,7 +51,7 @@ export const MobileBottomNav: React.FC = () => {
         </Link>
 
         <a
-          href="/#categories-section"
+          href="/#catalog-section"
           onClick={handleCategoriesClick}
           className={tabClass(isCategoriesActive)}
         >

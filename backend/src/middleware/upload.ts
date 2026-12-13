@@ -59,3 +59,51 @@ export const uploadEnquiryAttachment = multer({
     }
   },
 });
+
+const productImageDir = path.join(process.cwd(), 'uploads', 'products');
+if (!fs.existsSync(productImageDir)) {
+  fs.mkdirSync(productImageDir, { recursive: true });
+}
+
+const productImageStorage = multer.diskStorage({
+  destination: (_req: Request, _file: Express.Multer.File, cb) => {
+    cb(null, productImageDir);
+  },
+  filename: (_req: Request, file: Express.Multer.File, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const sanitizedBase = path
+      .basename(file.originalname, ext)
+      .replace(/[^a-zA-Z0-9-_]/g, '_')
+      .slice(0, 40);
+    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `${sanitizedBase || 'product'}-${uniqueSuffix}${ext}`);
+  },
+});
+
+const allowedProductImageMimeTypes = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+];
+
+export const uploadProductImage = multer({
+  storage: productImageStorage,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB max
+  },
+  fileFilter: (_req: Request, file: Express.Multer.File, cb) => {
+    if (allowedProductImageMimeTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(
+        new AppError(
+          'Invalid image format. Only JPG, PNG, WEBP, GIF, and AVIF images up to 5MB are allowed.',
+          400,
+          'INVALID_IMAGE_TYPE'
+        )
+      );
+    }
+  },
+});

@@ -226,18 +226,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </form>
 
-          {/* Right: Mobile Icon Actions (Search, Cart) + Desktop Login/Cart */}
+          {/* Right: Mobile Icon Actions (My Account, Cart) + Desktop Login/Cart */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Mobile Compact Action Icons (Search, Cart with Badge) */}
+            {/* Mobile Compact Action Icons (My Account, Cart with Badge) */}
             <div className="flex md:hidden items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onClick={() => mobileSearchInputRef.current?.focus()}
-                aria-label="Search products"
-                className="inline-flex items-center justify-center min-w-[38px] min-h-[38px] p-2 text-[#082B59] hover:bg-[#082B59]/10 rounded-full transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380]"
+              <Link
+                to={isAuthenticated ? '/account' : '/login'}
+                aria-label={isAuthenticated ? 'My Account' : 'Login or Register'}
+                className="inline-flex items-center justify-center min-w-[38px] min-h-[38px] p-2 text-[#082B59] hover:bg-[#082B59]/10 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380]"
               >
-                <Search className="w-5 h-5" />
-              </button>
+                <User className="w-5 h-5" />
+              </Link>
 
               <Link
                 to="/cart"

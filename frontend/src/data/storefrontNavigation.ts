@@ -16,6 +16,7 @@ import {
   Info,
   PhoneCall,
   Layers,
+  Tag,
 } from 'lucide-react';
 import type { ApiCategory } from '../api/client';
 
@@ -167,4 +168,45 @@ export function getCategoryGroupCount(
   return apiCategories
     .filter((cat) => group.dbSlugs.includes(cat.slug))
     .reduce((sum, cat) => sum + (cat.productCount || 0), 0);
+}
+
+/**
+ * Merges the 6 core storefront category groups with any new dynamic categories
+ * created by the admin in PostgreSQL so new categories appear automatically.
+ */
+export function buildDynamicCategoryCards(
+  apiCategories: ApiCategory[]
+): StorefrontCategoryGroup[] {
+  if (apiCategories.length === 0) {
+    return STOREFRONT_CATEGORY_GROUPS;
+  }
+
+  const activeSlugs = new Set(apiCategories.filter((c) => c.isActive !== false).map((c) => c.slug));
+  const coveredSlugs = new Set<string>();
+
+  const baseCards = STOREFRONT_CATEGORY_GROUPS.filter((group) => {
+    const hasAnyActive = group.dbSlugs.some((slug) => activeSlugs.has(slug));
+    if (hasAnyActive) {
+      group.dbSlugs.forEach((slug) => coveredSlugs.add(slug));
+    }
+    return hasAnyActive;
+  });
+
+  const extraCards: StorefrontCategoryGroup[] = apiCategories
+    .filter(
+      (cat) =>
+        cat.isActive !== false &&
+        cat.slug !== 'test-supplies' &&
+        !coveredSlugs.has(cat.slug)
+    )
+    .map((cat) => ({
+      id: cat.slug,
+      label: cat.name,
+      shortLabel: cat.name,
+      description: cat.description || `Browse ${cat.name} products`,
+      dbSlugs: [cat.slug],
+      icon: Tag,
+    }));
+
+  return [...baseCards, ...extraCards];
 }

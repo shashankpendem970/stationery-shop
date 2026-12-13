@@ -267,12 +267,55 @@ export interface ApiCategory {
   name: string;
   slug: string;
   description: string | null;
+  isActive: boolean;
   productCount: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateCategoryPayload {
+  name: string;
+  slug?: string;
+  description?: string | null;
+  isActive?: boolean;
 }
 
 export const categoriesApi = {
-  getAll: async () => {
-    const res = await request<{ success: boolean; data: ApiCategory[] }>('/categories');
+  getAll: async (isActive?: boolean | 'all') => {
+    const query = isActive !== undefined ? `?isActive=${String(isActive)}` : '';
+    const res = await request<{ success: boolean; data: ApiCategory[] }>(`/categories${query}`);
+    return res.data;
+  },
+
+  create: async (payload: CreateCategoryPayload) => {
+    const res = await request<{ success: boolean; message: string; data: ApiCategory }>(
+      '/categories',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+    return res.data;
+  },
+
+  update: async (id: string, payload: Partial<CreateCategoryPayload>) => {
+    const res = await request<{ success: boolean; message: string; data: ApiCategory }>(
+      `/categories/${id}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }
+    );
+    return res.data;
+  },
+
+  delete: async (id: string) => {
+    const res = await request<{ success: boolean; message: string; data: { id: string } }>(
+      `/categories/${id}`,
+      {
+        method: 'DELETE',
+      }
+    );
     return res.data;
   },
 };
@@ -332,7 +375,7 @@ export interface CreateProductPayload {
   sku: string;
   description: string;
   sellingPrice: number | string;
-  costPrice: number | string;
+  costPrice?: number | string;
   stockQuantity: number;
   lowStockThreshold?: number;
   imageUrl?: string;
@@ -390,13 +433,28 @@ export const productsApi = {
     return res.data;
   },
 
-  delete: async (id: string) => {
+  delete: async (id: string, permanent = false) => {
+    const query = permanent ? '?permanent=true' : '';
     const res = await request<{
       success: boolean;
       message: string;
-      data: { id: string; isActive: boolean };
-    }>(`/products/${id}`, {
+      data: { id: string; isActive?: boolean; deleted?: boolean };
+    }>(`/products/${id}${query}`, {
       method: 'DELETE',
+    });
+    return res.data;
+  },
+
+  uploadImage: async (file: File) => {
+    const formData = new FormData();
+    formData.append('image', file);
+    const res = await request<{
+      success: boolean;
+      message: string;
+      data: { imageUrl: string; filename: string; size: number; mimetype: string };
+    }>('/products/upload-image', {
+      method: 'POST',
+      body: formData,
     });
     return res.data;
   },
@@ -423,7 +481,7 @@ export function toFrontendProduct(api: ApiProduct): any {
     brand: api.brand,
     price: api.price,
     costPrice: api.costPrice || api.price,
-    originalPrice: api.price, // zero markup
+    originalPrice: api.price,
     unit: (api as any).unit || 'Pcs',
     rating: api.rating || 5.0,
     reviewCount: api.reviewCount || 1,

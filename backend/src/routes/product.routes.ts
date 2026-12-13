@@ -6,8 +6,10 @@ import {
   updateProduct,
   deleteProduct,
   adjustStock,
+  uploadProductImageHandler,
 } from '../controllers/product.controller';
 import { requireAuth, requireRole } from '../middleware/auth';
+import { uploadProductImage } from '../middleware/upload';
 import { validateBody, validateQuery } from '../middleware/validate';
 import {
   createProductSchema,
@@ -20,6 +22,16 @@ const router = Router();
 
 // Public customer storefront queries
 router.get('/', validateQuery(productQuerySchema), getProducts);
+
+// Protected Admin image upload (must be before /:id)
+router.post(
+  '/upload-image',
+  requireAuth,
+  requireRole('ADMIN'),
+  uploadProductImage.single('image'),
+  uploadProductImageHandler
+);
+
 router.get('/:id', getProductById);
 
 // Protected Admin mutations

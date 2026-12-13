@@ -12,6 +12,7 @@ import {
   Loader2,
   HelpCircle,
   SlidersHorizontal,
+  ChevronDown,
 } from 'lucide-react';
 import type { Service } from '../../types';
 import { servicesApi } from '../../api/client';
@@ -46,47 +47,145 @@ const getCategoryIcon = (slug?: string) => {
 const ServiceCard: React.FC<{
   service: Service;
   onRequestQuote: (service: Service) => void;
-}> = ({ service, onRequestQuote }) => (
-  <article className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs hover:shadow-md hover:border-[#93C5FD] transition-all duration-200 flex flex-col justify-between p-5 group">
-    <div>
-      {/* Header: Category Badge & Custom Quoted Pill */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#173B68] group-hover:bg-[#DBEAFE] transition-colors">
-          {getCategoryIcon(service.categorySlug)}
-          <span>{service.categoryName || 'Service'}</span>
-        </span>
-        <span className="text-[10px] font-bold uppercase tracking-wider text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded border border-[#DBEAFE] shrink-0">
-          Custom Quoted
-        </span>
+}> = ({ service, onRequestQuote }) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const isStampCard = service.categorySlug === 'stamps-seals';
+  const hasDescription = Boolean(service.description?.trim());
+
+  return (
+    <article className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs hover:shadow-md hover:border-[#93C5FD] transition-all duration-200 flex flex-col justify-between p-5 group">
+      <div>
+        {/* Header: Category Badge & Custom Quoted Pill */}
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#173B68] group-hover:bg-[#DBEAFE] transition-colors">
+            {getCategoryIcon(service.categorySlug)}
+            <span>{service.categoryName || 'Service'}</span>
+          </span>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded border border-[#DBEAFE] shrink-0">
+            Custom Quoted
+          </span>
+        </div>
+
+        {/* Service Image (when local service asset is configured) */}
+        {service.imageUrl?.startsWith('/images/services/') && (
+          <div className="mb-3 rounded-xl bg-white border border-[#E2E8F0] p-2.5 flex items-center justify-center overflow-hidden">
+            <img
+              src={service.imageUrl}
+              alt={service.name}
+              loading="lazy"
+              className="w-full h-44 sm:h-48 object-contain block select-none"
+            />
+          </div>
+        )}
+
+        {/* Service Title */}
+        <h3 className="text-base font-bold text-[#172033] group-hover:text-[#173B68] transition-colors leading-snug">
+          {service.name}
+        </h3>
+
+        {/* Description: hidden by default on Stamps & Seals until Show More is clicked */}
+        {isStampCard ? (
+          hasDescription && (
+            <div>
+              <div
+                aria-hidden={!isExpanded}
+                className={`grid transition-[grid-template-rows,opacity,margin] duration-200 ease-out ${
+                  isExpanded
+                    ? 'grid-rows-[1fr] opacity-100 mt-2'
+                    : 'grid-rows-[0fr] opacity-0 mt-0'
+                }`}
+              >
+                <div className="overflow-hidden">
+                  <p className="text-xs text-[#64748B] leading-relaxed">
+                    {service.description}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsExpanded((prev) => !prev)}
+                aria-expanded={isExpanded}
+                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#0D4380] hover:text-[#082B59] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380] rounded"
+              >
+                <span>{isExpanded ? 'Show Less' : 'Show More'}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-[#D99B26] transition-transform duration-200 ${
+                    isExpanded ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+            </div>
+          )
+        ) : (
+          <p className="mt-2 text-xs text-[#64748B] leading-relaxed line-clamp-3">
+            {service.description}
+          </p>
+        )}
       </div>
 
-      {/* Service Title */}
-      <h3 className="text-base font-bold text-[#172033] group-hover:text-[#173B68] transition-colors leading-snug">
-        {service.name}
-      </h3>
+      {/* Card Footer */}
+      <div className="mt-5 pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="text-[11px] text-[#64748B] font-medium">
+          <span>Tailored pricing</span>
+        </div>
 
-      {/* Description */}
-      <p className="mt-2 text-xs text-[#64748B] leading-relaxed line-clamp-3">
-        {service.description}
-      </p>
-    </div>
-
-    {/* Card Footer */}
-    <div className="mt-5 pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2.5">
-      <div className="text-[11px] text-[#64748B] font-medium">
-        <span>Tailored pricing</span>
+        <button
+          type="button"
+          onClick={() => onRequestQuote(service)}
+          className="flex items-center gap-1.5 bg-[#173B68] hover:bg-[#102A4C] active:scale-95 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition-all shadow-xs cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+        >
+          <Send className="w-3.5 h-3.5" />
+          <span>Request Quote</span>
+        </button>
       </div>
+    </article>
+  );
+};
 
-      <button
-        type="button"
-        onClick={() => onRequestQuote(service)}
-        className="flex items-center gap-1.5 bg-[#173B68] hover:bg-[#102A4C] active:scale-95 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition-all shadow-xs cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
-      >
-        <Send className="w-3.5 h-3.5" />
-        <span>Request Quote</span>
-      </button>
+const QUOTATION_STEPS = [
+  { number: 1, title: 'Submit Specifications' },
+  { number: 2, title: 'Expert Team Review' },
+  { number: 3, title: 'Production & Delivery' },
+];
+
+const QuotationProcessSection: React.FC<{ className?: string }> = ({
+  className = '',
+}) => (
+  <section
+    aria-labelledby="quotation-process-heading"
+    className={`glass-panel border border-[#E2E8F0] rounded-2xl px-3 py-3 sm:px-6 sm:py-4 shadow-xs ${className}`.trim()}
+  >
+    <h2
+      id="quotation-process-heading"
+      className="text-center text-sm sm:text-base font-serif font-bold text-[#173B68] mb-3"
+    >
+      How Our Quotation System Works
+    </h2>
+
+    <div className="relative max-w-3xl mx-auto">
+      {/* Thin horizontal connector line spanning from center of step 1 to center of step 3 */}
+      <div
+        aria-hidden="true"
+        className="absolute top-4 left-[16.67%] right-[16.67%] h-[2px] bg-gradient-to-r from-[#082B59]/30 via-[#F4B942]/80 to-[#082B59]/30"
+      />
+
+      <div className="relative grid grid-cols-3 gap-2 sm:gap-4">
+        {QUOTATION_STEPS.map((step) => (
+          <div
+            key={step.number}
+            className="flex flex-col items-center text-center min-w-0"
+          >
+            <span className="relative z-10 w-8 h-8 rounded-full bg-[#082B59] text-[#F4B942] border-2 border-[#F4B942]/80 ring-4 ring-white text-xs font-bold flex items-center justify-center shadow-xs">
+              {step.number}
+            </span>
+            <span className="mt-1.5 text-[11px] sm:text-xs font-semibold text-[#172033] leading-tight">
+              {step.title}
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
-  </article>
+  </section>
 );
 
 const ServiceSectionBlock: React.FC<ServiceSectionBlockProps> = ({
@@ -286,10 +385,12 @@ const StampsAndServicesCatalogView: React.FC = () => {
 
           {/* Quick value proposition badges */}
           <div className="mt-6 flex flex-wrap items-center gap-3 text-xs text-white/90 font-medium">
-            <span className="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-lg border border-white/15 backdrop-blur-sm">
-              <Clock className="w-3.5 h-3.5 text-[#93C5FD]" />
-              Express Same-Day Production Available
-            </span>
+            {!isStampsView && (
+              <span className="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-lg border border-white/15 backdrop-blur-sm">
+                <Clock className="w-3.5 h-3.5 text-[#93C5FD]" />
+                Express Same-Day Production Available
+              </span>
+            )}
             <span className="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-lg border border-white/15 backdrop-blur-sm">
               <FileCheck2 className="w-3.5 h-3.5 text-[#86EFAC]" />
               {isStampsView
@@ -307,7 +408,9 @@ const StampsAndServicesCatalogView: React.FC = () => {
       </section>
 
       {/* Main Content Area */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        {isStampsView && <QuotationProcessSection className="mb-6" />}
+
         {/* Navigation & Search Bar */}
         <div className="glass-panel flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 p-3.5 sm:p-4 rounded-2xl border border-[#E2E8F0] shadow-xs min-w-0">
           {isStampsView ? (
@@ -502,52 +605,7 @@ const StampsAndServicesCatalogView: React.FC = () => {
           </>
         )}
 
-        {/* How The Quotation Process Works Section */}
-        <section className="glass-panel mt-14 border border-[#E2E8F0] rounded-3xl p-6 sm:p-10 shadow-xs">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#2563EB]">
-              Transparent &amp; Reliable Process
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#173B68] mt-1">
-              How Our Quotation System Works
-            </h2>
-            <p className="text-xs sm:text-sm text-[#64748B] mt-2">
-              We never invent fixed prices for custom work. Every stamp, blueprint, or binding project receives a precise estimate based on your specific requirements.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-5 rounded-2xl bg-white border border-[#E2E8F0] text-center shadow-xs">
-              <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#173B68] border border-[#DBEAFE] font-bold flex items-center justify-center mx-auto mb-3">
-                1
-              </div>
-              <h3 className="font-bold text-sm text-[#172033]">Submit Specifications</h3>
-              <p className="text-xs text-[#64748B] mt-1.5 leading-relaxed">
-                Choose your service, specify quantity, stamp dimensions, ink color, or binding preferences, and upload your design files.
-              </p>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-white border border-[#E2E8F0] text-center shadow-xs">
-              <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#173B68] border border-[#DBEAFE] font-bold flex items-center justify-center mx-auto mb-3">
-                2
-              </div>
-              <h3 className="font-bold text-sm text-[#172033]">Expert Team Review</h3>
-              <p className="text-xs text-[#64748B] mt-1.5 leading-relaxed">
-                Our workshop supervisors inspect your files, determine material &amp; machine time, and prepare an honest, transparent quotation.
-              </p>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-white border border-[#E2E8F0] text-center shadow-xs">
-              <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#173B68] border border-[#DBEAFE] font-bold flex items-center justify-center mx-auto mb-3">
-                3
-              </div>
-              <h3 className="font-bold text-sm text-[#172033]">Production &amp; Delivery</h3>
-              <p className="text-xs text-[#64748B] mt-1.5 leading-relaxed">
-                Upon quotation acceptance, precision manufacturing begins with same-day store pickup or reliable postal delivery.
-              </p>
-            </div>
-          </div>
-        </section>
+        {!isStampsView && <QuotationProcessSection className="mt-14" />}
       </div>
 
       {/* Quotation Request Modal */}
