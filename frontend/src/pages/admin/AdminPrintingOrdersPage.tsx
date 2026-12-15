@@ -76,8 +76,12 @@ export const AdminPrintingOrdersPage: React.FC = () => {
   const [rejectionReasonInput, setRejectionReasonInput] = useState<string>('');
   const [showRejectBox, setShowRejectBox] = useState<boolean>(false);
   const [payMethodInput, setPayMethodInput] =
-    useState<PrintingPaymentMethod>('COUNTER_CASH');
+    useState<PrintingPaymentMethod>('UPI');
+  const [payProviderInput, setPayProviderInput] = useState<string>('');
   const [payRefInput, setPayRefInput] = useState<string>('');
+  const [paidAtInput, setPaidAtInput] = useState<string>('');
+  const [showRejectPaymentBox, setShowRejectPaymentBox] = useState<boolean>(false);
+  const [paymentRejectionReasonInput, setPaymentRejectionReasonInput] = useState<string>('');
   const [isUpdatingOrder, setIsUpdatingOrder] = useState<boolean>(false);
   const [downloadingDocId, setDownloadingDocId] = useState<string | null>(null);
 
@@ -141,8 +145,16 @@ export const AdminPrintingOrdersPage: React.FC = () => {
     setAdminNotesInput(order.adminNotes || '');
     setRejectionReasonInput(order.rejectionReason || '');
     setShowRejectBox(false);
-    setPayMethodInput(order.paymentMethod || 'COUNTER_CASH');
+    setPayMethodInput(
+      order.paymentMethod === 'UPI' || order.paymentMethod === 'QR_CODE'
+        ? order.paymentMethod
+        : 'UPI'
+    );
+    setPayProviderInput(order.paymentProvider || '');
     setPayRefInput(order.paymentReference || '');
+    setPaidAtInput('');
+    setShowRejectPaymentBox(false);
+    setPaymentRejectionReasonInput(order.paymentRejectionReason || '');
   };
 
   const applyUpdatedOrder = (updated: PrintingOrder, message: string) => {
@@ -224,7 +236,11 @@ export const AdminPrintingOrdersPage: React.FC = () => {
       if (extra?.markPaid) {
         payload.paymentStatus = 'PAID';
         payload.paymentMethod = payMethodInput;
+        payload.paymentProvider = payProviderInput || null;
         payload.paymentReference = payRefInput.trim() || null;
+        if (paidAtInput) {
+          payload.paidAt = new Date(paidAtInput).toISOString();
+        }
       }
 
       const updated = await printingApi.adminUpdateOrder(selectedOrder.id, payload);
@@ -247,7 +263,9 @@ export const AdminPrintingOrdersPage: React.FC = () => {
       const updated = await printingApi.adminUpdateOrder(selectedOrder.id, {
         paymentStatus: 'PAID',
         paymentMethod: payMethodInput,
+        paymentProvider: payProviderInput || null,
         paymentReference: payRefInput.trim() || null,
+        paidAt: paidAtInput ? new Date(paidAtInput).toISOString() : undefined,
         adminNotes: adminNotesInput.trim() || null,
       });
       applyUpdatedOrder(
@@ -257,6 +275,42 @@ export const AdminPrintingOrdersPage: React.FC = () => {
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Failed to confirm payment.';
       toastError('Payment Update Failed', msg);
+    } finally {
+      setIsUpdatingOrder(false);
+    }
+  };
+
+  const handleRejectPayment = async () => {
+    if (!selectedOrder || isUpdatingOrder) return;
+    if (!showRejectPaymentBox) {
+      setShowRejectPaymentBox(true);
+      return;
+    }
+    if (paymentRejectionReasonInput.trim().length < 5) {
+      toastError(
+        'Rejection Reason Required',
+        'Please enter a clear payment rejection reason (at least 5 characters).'
+      );
+      return;
+    }
+    try {
+      setIsUpdatingOrder(true);
+      const updated = await printingApi.adminUpdateOrder(selectedOrder.id, {
+        paymentStatus: 'FAILED',
+        paymentRejectionReason: paymentRejectionReasonInput.trim(),
+        paymentMethod: payMethodInput,
+        paymentProvider: payProviderInput || selectedOrder.paymentProvider || null,
+        paymentReference: payRefInput.trim() || selectedOrder.paymentReference || null,
+        adminNotes: adminNotesInput.trim() || null,
+      });
+      setShowRejectPaymentBox(false);
+      applyUpdatedOrder(
+        updated,
+        `Payment rejected for ${updated.orderNumber}. Transaction reference retained.`
+      );
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : 'Failed to reject payment.';
+      toastError('Payment Rejection Failed', msg);
     } finally {
       setIsUpdatingOrder(false);
     }
@@ -525,14 +579,26 @@ export const AdminPrintingOrdersPage: React.FC = () => {
                           </td>
 
                           <td className="py-3 px-3">
-                            <p className="font-semibold text-slate-800">
-                              {ORDER_TYPE_LABELS[ord.orderType]} &bull; {ord.totalPages} pg &times;{' '}
-                              {ord.copies}
+                            <p className="font-semibold text-slate-800 flex items-center gap-1.5 flex-wrap">
+                              <span
+                                className={
+                                  ord.orderType === 'MICRO_XEROX'
+                                    ? 'px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-bold'
+                                    : ''
+                                }
+                              >
+                                {ORDER_TYPE_LABELS[ord.orderType]}
+                              </span>
+                              <span>
+                                &bull; {ord.totalPages} pg &times; {ord.copies}
+                              </span>
                             </p>
                             <p className="text-[11px] text-slate-500">
                               {COLOR_MODE_LABELS[ord.colorMode]} &bull;{' '}
                               {PAPER_SIZE_LABELS[ord.paperSize]} &bull;{' '}
-                              {BINDING_LABELS[ord.binding]}
+                              {ord.orderType === 'MICRO_XEROX'
+                                ? `${ord.reductionPercent ?? 75}% scale`
+                                : BINDING_LABELS[ord.binding]}
                             </p>
                             <p className="text-[10px] text-[#0D4380] font-medium mt-0.5 truncate max-w-[190px]">
                               {ord.documents.length} file(s):{' '}
@@ -562,6 +628,11 @@ export const AdminPrintingOrdersPage: React.FC = () => {
                             <span className="block text-[10px] text-slate-400 mt-0.5">
                               {PAYMENT_METHOD_LABELS[ord.paymentMethod]}
                             </span>
+                            {ord.paymentReference && (
+                              <span className="block text-[10px] font-mono text-slate-500 mt-0.5 truncate max-w-[140px]">
+                                UTR: {ord.paymentReference}
+                              </span>
+                            )}
                           </td>
 
                           <td className="py-3 px-3 whitespace-nowrap">
@@ -632,6 +703,10 @@ export const AdminPrintingOrdersPage: React.FC = () => {
                     { key: 'letterColourPerPage', label: 'Colour Letter (₹ / page)' },
                     { key: 'letterMixedPerPage', label: 'Mixed Letter (₹ / page)' },
                     { key: 'miniXeroxPhotoPerUnit', label: 'Mini Xerox / Photo (₹ / unit)' },
+                    { key: 'microXeroxBwA4', label: 'Micro Xerox B&W A4 (₹ / sheet)' },
+                    { key: 'microXeroxColourA4', label: 'Micro Xerox Colour A4 (₹ / sheet)' },
+                    { key: 'microXeroxBwA3', label: 'Micro Xerox B&W A3 (₹ / sheet)' },
+                    { key: 'microXeroxColourA3', label: 'Micro Xerox Colour A3 (₹ / sheet)' },
                     { key: 'doubleSidedDiscountPercent', label: 'Double-Sided Savings (%)' },
                     { key: 'spiralBindingCharge', label: 'Spiral Binding (₹ / copy)' },
                     { key: 'thermalBindingCharge', label: 'Thermal Binding (₹ / copy)' },
@@ -734,19 +809,46 @@ export const AdminPrintingOrdersPage: React.FC = () => {
               {/* Customer & Print Specs */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-1.5">
-                  <span className="font-bold uppercase tracking-wider text-slate-500 text-[10px] block">
-                    Customer Details
-                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold uppercase tracking-wider text-slate-500 text-[10px] block">
+                      Customer Details
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        (selectedOrder.customerAccountType || 'Registered') === 'Registered'
+                          ? 'bg-indigo-100 text-indigo-800'
+                          : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {selectedOrder.customerAccountType || 'Registered'}
+                    </span>
+                  </div>
                   <p className="text-sm font-bold text-slate-900">
-                    {selectedOrder.customerName}
+                    {selectedOrder.customerFullName || selectedOrder.customerName}
+                  </p>
+                  <p className="text-[11px] text-slate-600">
+                    Customer ID:{' '}
+                    <span className="font-mono font-semibold text-slate-800">
+                      {selectedOrder.customerUniqueId ||
+                        selectedOrder.customerId ||
+                        selectedOrder.userId ||
+                        'Guest'}
+                    </span>
                   </p>
                   <p className="flex items-center gap-1.5 text-slate-600 font-mono">
                     <Phone className="w-3.5 h-3.5 text-slate-400" />
-                    {selectedOrder.customerPhone}
+                    {selectedOrder.customerRegisteredPhone || selectedOrder.customerPhone}
                   </p>
                   <p className="flex items-center gap-1.5 text-slate-600">
                     <Mail className="w-3.5 h-3.5 text-slate-400" />
-                    {selectedOrder.customerEmail}
+                    {selectedOrder.customerRegisteredEmail || selectedOrder.customerEmail}
+                  </p>
+                  <p className="flex items-center gap-1.5 text-slate-600">
+                    <Clock className="w-3.5 h-3.5 text-slate-400" />
+                    Order Date &amp; Time:{' '}
+                    <span className="font-medium text-slate-800">
+                      {new Date(selectedOrder.createdAt).toLocaleString('en-IN')}
+                    </span>
                   </p>
                   {selectedOrder.instructions && (
                     <div className="pt-2 mt-2 border-t border-slate-200">
@@ -758,12 +860,40 @@ export const AdminPrintingOrdersPage: React.FC = () => {
                       </p>
                     </div>
                   )}
+                  {(selectedOrder.customerUniqueId ||
+                    selectedOrder.customerId ||
+                    selectedOrder.userId ||
+                    selectedOrder.customerEmail) && (
+                    <div className="pt-2 mt-2 border-t border-slate-200">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target =
+                            selectedOrder.customerUniqueId ||
+                            selectedOrder.customerId ||
+                            selectedOrder.userId ||
+                            selectedOrder.customerEmail;
+                          setStatusFilter('all');
+                          setSearchQuery(target);
+                          setSelectedOrder(null);
+                        }}
+                        className="text-[11px] font-semibold text-[#082B59] hover:underline"
+                      >
+                        View Customer&apos;s Order History &rarr;
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-1.5">
-                  <span className="font-bold uppercase tracking-wider text-slate-500 text-[10px] block">
-                    Printing Specifications
-                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold uppercase tracking-wider text-slate-500 text-[10px] block">
+                      Printing Specifications
+                    </span>
+                    <span className="font-mono text-[10px] font-bold text-[#082B59]">
+                      {selectedOrder.orderNumber}
+                    </span>
+                  </div>
                   <p className="font-bold text-slate-900">
                     {ORDER_TYPE_LABELS[selectedOrder.orderType]}
                   </p>
@@ -772,10 +902,24 @@ export const AdminPrintingOrdersPage: React.FC = () => {
                     <strong>{selectedOrder.copies}</strong> ({selectedOrder.totalPages * selectedOrder.copies} printed)
                   </p>
                   <p className="text-slate-700">
-                    {COLOR_MODE_LABELS[selectedOrder.colorMode]} &bull;{' '}
-                    {PAPER_SIZE_LABELS[selectedOrder.paperSize]} &bull;{' '}
-                    {SIDE_LABELS[selectedOrder.printingSide]}
+                    Colour Mode: <strong>{COLOR_MODE_LABELS[selectedOrder.colorMode]}</strong>
                   </p>
+                  <p className="text-slate-700">
+                    Paper Size: <strong>{PAPER_SIZE_LABELS[selectedOrder.paperSize]}</strong>
+                  </p>
+                  <p className="text-slate-700">
+                    Printing Sides: <strong>{SIDE_LABELS[selectedOrder.printingSide]}</strong>
+                  </p>
+                  {selectedOrder.orderType === 'MICRO_XEROX' && (
+                    <>
+                      <p className="text-slate-700">
+                        Reduction Percentage: <strong>{selectedOrder.reductionPercent ?? 75}%</strong>
+                      </p>
+                      <p className="text-slate-700">
+                        Page Range: <strong>{selectedOrder.pageRange || 'All pages'}</strong>
+                      </p>
+                    </>
+                  )}
                   <p className="text-slate-700">
                     Binding: <strong>{BINDING_LABELS[selectedOrder.binding]}</strong>
                   </p>
@@ -914,10 +1058,15 @@ export const AdminPrintingOrdersPage: React.FC = () => {
 
                 {/* Payment Management */}
                 <div className="rounded-xl border border-slate-200 p-4 space-y-3">
-                  <h3 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <CreditCard className="w-3.5 h-3.5 text-[#082B59]" />
-                    Payment &amp; Collection Status
-                  </h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                      <CreditCard className="w-3.5 h-3.5 text-[#082B59]" />
+                      Payment &amp; Collection Status
+                    </h3>
+                    <span className="font-mono text-[10px] font-bold text-[#082B59]">
+                      {selectedOrder.orderNumber}
+                    </span>
+                  </div>
 
                   <div className="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
                     <span className="font-semibold text-slate-700">Current Payment</span>
@@ -925,7 +1074,11 @@ export const AdminPrintingOrdersPage: React.FC = () => {
                       className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                         selectedOrder.paymentStatus === 'PAID'
                           ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-amber-100 text-amber-800'
+                          : selectedOrder.paymentStatus === 'FAILED'
+                            ? 'bg-rose-100 text-rose-800'
+                            : selectedOrder.paymentStatus === 'PENDING_VERIFICATION'
+                              ? 'bg-blue-100 text-blue-800'
+                              : 'bg-amber-100 text-amber-800'
                       }`}
                     >
                       {PAYMENT_STATUS_LABELS[selectedOrder.paymentStatus]}
@@ -933,49 +1086,149 @@ export const AdminPrintingOrdersPage: React.FC = () => {
                   </div>
 
                   {selectedOrder.paymentStatus !== 'PAID' &&
+                    (selectedOrder.paymentReference ||
+                      selectedOrder.paymentProvider ||
+                      selectedOrder.paymentMethod) && (
+                      <div className="text-[11px] text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-0.5">
+                        <p>
+                          Method: <strong>{PAYMENT_METHOD_LABELS[selectedOrder.paymentMethod]}</strong>
+                          {selectedOrder.paymentProvider && (
+                            <> &bull; Provider: <strong>{selectedOrder.paymentProvider}</strong></>
+                          )}
+                        </p>
+                        {selectedOrder.paymentReference && (
+                          <p>
+                            Submitted UPI Transaction ID / UTR:{' '}
+                            <strong className="font-mono">{selectedOrder.paymentReference}</strong>
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                  {selectedOrder.paymentStatus === 'FAILED' &&
+                    selectedOrder.paymentRejectionReason && (
+                      <div className="text-[11px] text-rose-800 bg-rose-50 border border-rose-200 rounded-lg p-2.5 space-y-0.5">
+                        <p>
+                          <strong>Rejection Reason:</strong> {selectedOrder.paymentRejectionReason}
+                        </p>
+                        {(selectedOrder.paymentVerifiedByName || selectedOrder.paymentRejectedAt) && (
+                          <p className="text-[10px] text-rose-700">
+                            Rejected
+                            {selectedOrder.paymentVerifiedByName &&
+                              ` by ${selectedOrder.paymentVerifiedByName}`}
+                            {selectedOrder.paymentRejectedAt &&
+                              ` on ${new Date(selectedOrder.paymentRejectedAt).toLocaleString('en-IN')}`}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                  {isAdmin &&
+                    selectedOrder.paymentStatus !== 'PAID' &&
                     selectedOrder.status !== 'REJECTED' &&
                     selectedOrder.status !== 'CANCELLED' && (
                       <div className="space-y-2">
                         <div className="grid grid-cols-2 gap-2">
                           <select
+                            aria-label="Payment Method"
                             value={payMethodInput}
                             onChange={(e) =>
                               setPayMethodInput(e.target.value as PrintingPaymentMethod)
                             }
                             className="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-slate-800"
                           >
-                            <option value="COUNTER_CASH">Counter Cash</option>
                             <option value="UPI">UPI</option>
-                            <option value="CARD">Card</option>
+                            <option value="QR_CODE">QR Code</option>
                           </select>
+                          <select
+                            aria-label="Payment Provider"
+                            value={payProviderInput}
+                            onChange={(e) => setPayProviderInput(e.target.value)}
+                            className="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-slate-800"
+                          >
+                            <option value="">Provider (optional)</option>
+                            <option value="Google Pay">Google Pay</option>
+                            <option value="PhonePe">PhonePe</option>
+                            <option value="BHIM">BHIM</option>
+                          </select>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
                           <input
                             type="text"
-                            placeholder="Ref / UTR (optional)"
+                            placeholder="UPI Transaction ID / UTR"
                             value={payRefInput}
                             onChange={(e) => setPayRefInput(e.target.value)}
                             className="px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-slate-800"
                           />
+                          <input
+                            type="datetime-local"
+                            aria-label="Payment Date and Time"
+                            value={paidAtInput}
+                            onChange={(e) => setPaidAtInput(e.target.value)}
+                            className="px-2.5 py-1.5 border border-slate-300 rounded-lg text-slate-800"
+                          />
                         </div>
-                        <Button
-                          type="button"
-                          variant="primary"
-                          size="sm"
-                          className="w-full"
-                          disabled={isUpdatingOrder}
-                          onClick={() => void handleConfirmPaymentOnly()}
-                        >
-                          Confirm Payment Received (Mark Paid)
-                        </Button>
+
+                        {showRejectPaymentBox && (
+                          <input
+                            type="text"
+                            placeholder="Enter payment rejection reason (min 5 chars)..."
+                            value={paymentRejectionReasonInput}
+                            onChange={(e) => setPaymentRejectionReasonInput(e.target.value)}
+                            className="w-full px-2.5 py-1.5 border border-rose-300 rounded-lg bg-rose-50/40 text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                          />
+                        )}
+
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            className="flex-1"
+                            disabled={isUpdatingOrder}
+                            onClick={() => void handleConfirmPaymentOnly()}
+                          >
+                            Confirm Payment Received
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={isUpdatingOrder}
+                            onClick={() => void handleRejectPayment()}
+                            className="text-rose-700 border-rose-300 hover:bg-rose-50"
+                          >
+                            {showRejectPaymentBox ? 'Submit Rejection' : 'Reject Payment'}
+                          </Button>
+                        </div>
                       </div>
                     )}
 
                   {selectedOrder.paymentStatus === 'PAID' && (
-                    <div className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5">
-                      Paid via <strong>{PAYMENT_METHOD_LABELS[selectedOrder.paymentMethod]}</strong>
-                      {selectedOrder.paymentReference &&
-                        ` • Ref: ${selectedOrder.paymentReference}`}
-                      {selectedOrder.paidAt &&
-                        ` on ${new Date(selectedOrder.paidAt).toLocaleString('en-IN')}`}
+                    <div className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 space-y-0.5">
+                      <p>
+                        Paid via <strong>{PAYMENT_METHOD_LABELS[selectedOrder.paymentMethod]}</strong>
+                        {selectedOrder.paymentProvider && (
+                          <> &bull; Provider: <strong>{selectedOrder.paymentProvider}</strong></>
+                        )}
+                      </p>
+                      {selectedOrder.paymentReference && (
+                        <p>
+                          UPI Transaction ID / UTR:{' '}
+                          <strong className="font-mono">{selectedOrder.paymentReference}</strong>
+                        </p>
+                      )}
+                      {selectedOrder.paidAt && (
+                        <p>
+                          Payment Date &amp; Time:{' '}
+                          <strong>{new Date(selectedOrder.paidAt).toLocaleString('en-IN')}</strong>
+                        </p>
+                      )}
+                      {selectedOrder.paymentVerifiedByName && (
+                        <p>
+                          Verified by: <strong>{selectedOrder.paymentVerifiedByName}</strong>
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1078,7 +1331,7 @@ export const AdminPrintingOrdersPage: React.FC = () => {
                         >
                           {selectedOrder.paymentStatus === 'PAID'
                             ? 'Mark Collected & Completed'
-                            : 'Collect Counter Payment & Complete'}
+                            : 'Confirm UPI/QR Payment & Complete'}
                         </Button>
                       )}
                       {selectedOrder.allowedNextStatuses.includes('REJECTED') && (

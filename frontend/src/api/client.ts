@@ -907,7 +907,10 @@ export const printingApi = {
       adminNotes?: string | null;
       paymentStatus?: PrintingPaymentStatus;
       paymentMethod?: PrintingPaymentMethod;
+      paymentProvider?: string | null;
       paymentReference?: string | null;
+      paymentRejectionReason?: string | null;
+      paidAt?: string | null;
     }
   ) => {
     const res = await request<{

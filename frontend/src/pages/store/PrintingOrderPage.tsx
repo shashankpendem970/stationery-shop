@@ -190,6 +190,12 @@ export const PrintingOrderPage: React.FC = () => {
   const [stickFile, setStickFile] = useState<boolean>(false);
   const [urgentPriority, setUrgentPriority] = useState<boolean>(false);
 
+  // Micro Xerox specific configuration
+  const [reductionPercent, setReductionPercent] = useState<number>(75);
+  const [isCustomReduction, setIsCustomReduction] = useState<boolean>(false);
+  const [pageRangeMode, setPageRangeMode] = useState<'ALL' | 'CUSTOM'>('ALL');
+  const [customPageRange, setCustomPageRange] = useState<string>('');
+
   // Step 5: Customer Details (undefined falls back cleanly to authenticated user profile)
   const [customerName, setCustomerName] = useState<string | undefined>(undefined);
   const [customerPhone, setCustomerPhone] = useState<string | undefined>(undefined);
@@ -230,12 +236,16 @@ export const PrintingOrderPage: React.FC = () => {
     };
   }, []);
 
-  // When switching to Mini Xerox (Photos), default to Colour + Single-sided
+  // When switching order types, apply sensible defaults
   const handleSelectOrderType = (nextType: PrintingOrderType) => {
     setOrderType(nextType);
     if (nextType === 'MINI_XEROX_PHOTOS') {
       setColorMode('COLOUR');
       setPrintingSide('SINGLE_SIDED');
+      setBinding('NONE');
+    } else if (nextType === 'MICRO_XEROX') {
+      if (colorMode === 'MIXED') setColorMode('BW');
+      if (paperSize === 'LETTER') setPaperSize('A4');
       setBinding('NONE');
     }
   };
@@ -279,6 +289,11 @@ export const PrintingOrderPage: React.FC = () => {
     [completedDocs]
   );
 
+  const activePageRange =
+    orderType === 'MICRO_XEROX' && pageRangeMode === 'CUSTOM' && customPageRange.trim()
+      ? customPageRange.trim()
+      : null;
+
   const priceBreakdown = useMemo(
     () =>
       calculateClientPrintingPrice(
@@ -294,6 +309,8 @@ export const PrintingOrderPage: React.FC = () => {
           stickFile,
           urgentPriority,
           hasManualPageCount,
+          reductionPercent: orderType === 'MICRO_XEROX' ? reductionPercent : null,
+          pageRange: activePageRange,
         },
         pricingConfig
       ),
@@ -309,6 +326,8 @@ export const PrintingOrderPage: React.FC = () => {
       stickFile,
       urgentPriority,
       hasManualPageCount,
+      reductionPercent,
+      activePageRange,
       pricingConfig,
     ]
   );
@@ -508,6 +527,11 @@ export const PrintingOrderPage: React.FC = () => {
         colorMode,
         paperSize,
         printingSide,
+        reductionPercent: orderType === 'MICRO_XEROX' ? reductionPercent : null,
+        pageRange:
+          orderType === 'MICRO_XEROX'
+            ? activePageRange || 'All pages'
+            : null,
         binding,
         lamination,
         stickFile,
@@ -618,6 +642,19 @@ export const PrintingOrderPage: React.FC = () => {
                     }`}
                   >
                     Mini Xerox (Photos)
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSelectOrderType('MICRO_XEROX')}
+                    aria-pressed={orderType === 'MICRO_XEROX'}
+                    className={`px-4 sm:px-5 py-2.5 rounded-xl border text-[13px] sm:text-sm text-center transition-all cursor-pointer ${
+                      orderType === 'MICRO_XEROX'
+                        ? 'bg-[#004799] text-white border-[#004799] font-semibold shadow-xs'
+                        : 'bg-[#F8FAFC] text-[#0F172A] border-[#CBD5E1] hover:border-[#94A3B8] font-medium'
+                    }`}
+                  >
+                    Micro Xerox
                   </button>
                 </div>
               </section>
@@ -901,6 +938,125 @@ export const PrintingOrderPage: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Micro Xerox: Reduction Percentage & Page Range */}
+                {orderType === 'MICRO_XEROX' && (
+                  <div className="space-y-4 pt-1 border-t border-[#E2E8F0]">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[13px] font-semibold text-[#0F172A]">
+                          Reduction Percentage
+                        </span>
+                        <span className="text-xs font-mono font-bold text-[#004799]">
+                          {reductionPercent}% scale
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {[50, 60, 70, 75, 80].map((pct) => {
+                          const active = !isCustomReduction && reductionPercent === pct;
+                          return (
+                            <button
+                              key={pct}
+                              type="button"
+                              onClick={() => {
+                                setIsCustomReduction(false);
+                                setReductionPercent(pct);
+                              }}
+                              aria-pressed={active}
+                              className={`px-3.5 py-2 rounded-xl border text-[13px] transition-all cursor-pointer ${
+                                active
+                                  ? 'bg-[#004799] text-white border-[#004799] font-semibold shadow-xs'
+                                  : 'bg-white text-[#0F172A] border-[#CBD5E1] hover:border-[#94A3B8] font-medium'
+                              }`}
+                            >
+                              {pct}%
+                            </button>
+                          );
+                        })}
+                        <button
+                          type="button"
+                          onClick={() => setIsCustomReduction(true)}
+                          aria-pressed={isCustomReduction}
+                          className={`px-3.5 py-2 rounded-xl border text-[13px] transition-all cursor-pointer ${
+                            isCustomReduction
+                              ? 'bg-[#004799] text-white border-[#004799] font-semibold shadow-xs'
+                              : 'bg-white text-[#0F172A] border-[#CBD5E1] hover:border-[#94A3B8] font-medium'
+                          }`}
+                        >
+                          Custom
+                        </button>
+                      </div>
+                      {isCustomReduction && (
+                        <div className="flex items-center gap-2 pt-1">
+                          <input
+                            type="number"
+                            min={20}
+                            max={95}
+                            aria-label="Custom reduction percentage"
+                            value={reductionPercent}
+                            onChange={(e) =>
+                              setReductionPercent(
+                                Math.max(20, Math.min(95, parseInt(e.target.value, 10) || 75))
+                              )
+                            }
+                            className="w-28 px-3 py-2 text-sm bg-white border border-[#CBD5E1] rounded-xl text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#004799]"
+                          />
+                          <span className="text-xs text-[#64748B]">
+                            Enter custom scale (20% – 95%)
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <span className="text-[13px] font-semibold text-[#0F172A] block">
+                        Page Range
+                      </span>
+                      <div className="flex flex-wrap gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setPageRangeMode('ALL')}
+                          aria-pressed={pageRangeMode === 'ALL'}
+                          className={`px-4 py-2 rounded-xl border text-[13px] transition-all cursor-pointer ${
+                            pageRangeMode === 'ALL'
+                              ? 'bg-[#004799] text-white border-[#004799] font-semibold shadow-xs'
+                              : 'bg-white text-[#0F172A] border-[#CBD5E1] hover:border-[#94A3B8] font-medium'
+                          }`}
+                        >
+                          All pages ({totalPages})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPageRangeMode('CUSTOM')}
+                          aria-pressed={pageRangeMode === 'CUSTOM'}
+                          className={`px-4 py-2 rounded-xl border text-[13px] transition-all cursor-pointer ${
+                            pageRangeMode === 'CUSTOM'
+                              ? 'bg-[#004799] text-white border-[#004799] font-semibold shadow-xs'
+                              : 'bg-white text-[#0F172A] border-[#CBD5E1] hover:border-[#94A3B8] font-medium'
+                          }`}
+                        >
+                          Custom page range
+                        </button>
+                      </div>
+                      {pageRangeMode === 'CUSTOM' && (
+                        <div className="pt-1 space-y-1">
+                          <input
+                            type="text"
+                            value={customPageRange}
+                            onChange={(e) => setCustomPageRange(e.target.value)}
+                            placeholder="e.g. 1-5, 8, 10-12"
+                            aria-label="Custom page range"
+                            className="w-full px-3.5 py-2 text-sm bg-white border border-[#CBD5E1] rounded-xl text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#004799]"
+                          />
+                          <p className="text-[11px] text-[#64748B]">
+                            Selected pages: <strong>{priceBreakdown.selectedPages ?? totalPages}</strong> of {totalPages} &bull; Output sheets:{' '}
+                            <strong>{priceBreakdown.outputSheets ?? priceBreakdown.totalPrintedPages}</strong>
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {/* Colour mode */}
                 <div className="space-y-2">
                   <span className="text-[13px] font-semibold text-[#0F172A] block">
@@ -908,11 +1064,16 @@ export const PrintingOrderPage: React.FC = () => {
                   </span>
                   <div className="flex flex-wrap gap-2.5">
                     {(
-                      [
-                        { id: 'BW' as PrintingColorMode, label: 'Black & white' },
-                        { id: 'COLOUR' as PrintingColorMode, label: 'Colour' },
-                        { id: 'MIXED' as PrintingColorMode, label: 'Mixed (Colour + B&W)' },
-                      ]
+                      orderType === 'MICRO_XEROX'
+                        ? [
+                            { id: 'BW' as PrintingColorMode, label: 'Black & white' },
+                            { id: 'COLOUR' as PrintingColorMode, label: 'Colour' },
+                          ]
+                        : [
+                            { id: 'BW' as PrintingColorMode, label: 'Black & white' },
+                            { id: 'COLOUR' as PrintingColorMode, label: 'Colour' },
+                            { id: 'MIXED' as PrintingColorMode, label: 'Mixed (Colour + B&W)' },
+                          ]
                     ).map((opt) => {
                       const active = colorMode === opt.id;
                       return (
@@ -940,7 +1101,11 @@ export const PrintingOrderPage: React.FC = () => {
                     Paper size
                   </span>
                   <div className="flex flex-wrap gap-2.5">
-                    {(['A4', 'A3', 'LETTER'] as PrintingPaperSize[]).map((size) => {
+                    {(
+                      (orderType === 'MICRO_XEROX'
+                        ? ['A4', 'A3']
+                        : ['A4', 'A3', 'LETTER']) as PrintingPaperSize[]
+                    ).map((size) => {
                       const active = paperSize === size;
                       return (
                         <button
@@ -987,6 +1152,51 @@ export const PrintingOrderPage: React.FC = () => {
                     })}
                   </div>
                 </div>
+
+                {/* Micro Xerox Reduced-Size Print Preview */}
+                {orderType === 'MICRO_XEROX' && (
+                  <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#0F172A]">
+                        Reduced-Size Print Preview ({reductionPercent}% on {paperSize})
+                      </span>
+                      <span className="text-[11px] font-medium text-[#004799]">
+                        Proportional &bull; No Clipping
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-center py-2">
+                      <div
+                        className="relative bg-white border-2 border-[#CBD5E1] shadow-xs flex items-center justify-center overflow-hidden"
+                        style={{
+                          width: paperSize === 'A3' ? '160px' : '132px',
+                          height: paperSize === 'A3' ? '226px' : '186px',
+                        }}
+                      >
+                        <div
+                          className={`border border-dashed border-[#004799]/60 bg-[#EFF6FF]/60 flex flex-col items-center justify-center p-2 text-center transition-all ${
+                            colorMode === 'BW' ? 'grayscale' : ''
+                          }`}
+                          style={{
+                            width: `${reductionPercent}%`,
+                            height: `${reductionPercent}%`,
+                          }}
+                        >
+                          <FileText className="w-5 h-5 text-[#004799] shrink-0 mb-1" />
+                          <span className="text-[9px] font-bold text-[#0F172A] leading-tight line-clamp-2 break-all">
+                            {completedDocs[0]?.originalName || 'Uploaded Document'}
+                          </span>
+                          <span className="text-[8px] font-mono text-[#475569] mt-0.5">
+                            {reductionPercent}% scale
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-[#64748B] text-center">
+                      Original file preserved at 100% for workshop printing &bull;{' '}
+                      {priceBreakdown.outputSheets ?? priceBreakdown.totalPrintedPages} output sheet(s)
+                    </p>
+                  </div>
+                )}
 
                 {/* Binding Option */}
                 <div className="space-y-2">
@@ -1513,7 +1723,13 @@ export const PrintingOrderPage: React.FC = () => {
                   {/* Final Price Card */}
                   <div className="rounded-2xl border border-[#082B59]/20 bg-[#082B59]/[0.03] p-4 space-y-2 text-xs">
                     <div className="flex justify-between text-[#5B6E8C]">
-                      <span>Printing Charges ({priceBreakdown.totalPrintedPages} pages)</span>
+                      <span>
+                        Printing Charges (
+                        {orderType === 'MICRO_XEROX'
+                          ? `${priceBreakdown.outputSheets ?? priceBreakdown.totalPrintedPages} sheets`
+                          : `${priceBreakdown.totalPrintedPages} pages`}
+                        )
+                      </span>
                       <span className="font-semibold text-[#142B4D]">
                         ₹{priceBreakdown.printingCharges.toFixed(2)}
                       </span>

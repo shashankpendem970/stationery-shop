@@ -8,7 +8,6 @@ import {
   ShoppingCart, 
   Printer,
   Receipt, 
-  Truck, 
   BarChart3, 
   ArrowLeft,
   ShieldCheck,
@@ -44,7 +43,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
     { to: '/admin/inventory', label: 'Stock & Inventory', icon: Boxes, badge: '2 Low' },
     { to: '/admin/orders', label: 'Customer Orders', icon: ShoppingCart, badge: '3' },
     { to: '/admin/billing', label: 'POS & Billing', icon: Receipt },
-    { to: '/admin/suppliers', label: 'Suppliers & Vendors', icon: Truck },
     { to: '/admin/reports', label: 'Reports & Analytics', icon: BarChart3 },
   ];
 

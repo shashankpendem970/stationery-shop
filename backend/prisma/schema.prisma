@@ -300,6 +300,7 @@ model EmailOtpChallenge {
 enum PrintingOrderType {
   DOCUMENT_PRINTING
   MINI_XEROX_PHOTOS
+  MICRO_XEROX
 }
 
 enum PrintingColorMode {
@@ -340,11 +341,13 @@ enum PrintingOrderStatus {
 enum PrintingPaymentMethod {
   COUNTER_CASH
   UPI
+  QR_CODE
   CARD
 }
 
 enum PrintingPaymentStatus {
   PENDING
+  PENDING_VERIFICATION
   PAID
   FAILED
   REFUNDED
@@ -363,6 +366,10 @@ model PrintingPricingConfig {
   letterColourPerPage        Decimal  @default(5.00) @db.Decimal(10, 2)
   letterMixedPerPage         Decimal  @default(3.50) @db.Decimal(10, 2)
   miniXeroxPhotoPerUnit      Decimal  @default(10.00) @db.Decimal(10, 2)
+  microXeroxBwA4             Decimal  @default(5.00) @db.Decimal(10, 2)
+  microXeroxColourA4         Decimal  @default(10.00) @db.Decimal(10, 2)
+  microXeroxBwA3             Decimal  @default(5.00) @db.Decimal(10, 2)
+  microXeroxColourA3         Decimal  @default(10.00) @db.Decimal(10, 2)
   doubleSidedDiscountPercent Decimal  @default(10.00) @db.Decimal(5, 2)
   spiralBindingCharge        Decimal  @default(20.00) @db.Decimal(10, 2)
   thermalBindingCharge       Decimal  @default(50.00) @db.Decimal(10, 2)
@@ -380,6 +387,13 @@ model PrintingPricingConfig {
   @@map("printing_pricing_configs")
 }
 
+model PrintingOrderSequence {
+  year      Int @id
+  lastValue Int @default(0)
+
+  @@map("printing_order_sequences")
+}
+
 model PrintingOrder {
   id                 String                       @id @default(cuid())
   orderNumber        String                       @unique
@@ -392,6 +406,8 @@ model PrintingOrder {
   colorMode          PrintingColorMode            @default(BW)
   paperSize          PrintingPaperSize            @default(A4)
   printingSide       PrintingSide                 @default(SINGLE_SIDED)
+  reductionPercent   Int?
+  pageRange          String?
   binding            PrintingBinding              @default(NONE)
   lamination         Boolean                      @default(false)
   stickFile          Boolean                      @default(false)
@@ -412,10 +428,15 @@ model PrintingOrder {
   status             PrintingOrderStatus          @default(PENDING_REVIEW)
   rejectionReason    String?
   adminNotes         String?
-  paymentMethod      PrintingPaymentMethod        @default(COUNTER_CASH)
-  paymentStatus      PrintingPaymentStatus        @default(PENDING)
-  paymentReference   String?
-  paidAt             DateTime?
+  paymentMethod          PrintingPaymentMethod        @default(COUNTER_CASH)
+  paymentStatus          PrintingPaymentStatus        @default(PENDING)
+  paymentProvider        String?
+  paymentReference       String?
+  paymentVerifiedByUserId String?
+  paymentVerifiedByName  String?
+  paymentRejectionReason String?
+  paymentRejectedAt      DateTime?
+  paidAt                 DateTime?
   readyAt            DateTime?
   completedAt        DateTime?
   createdAt          DateTime                     @default(now())

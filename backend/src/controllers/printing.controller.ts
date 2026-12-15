@@ -4,6 +4,7 @@ import { Request, Response, NextFunction } from 'express';
 import {
   Prisma,
   PrintingOrderStatus,
+  PrintingOrderType,
   PrintingPaymentMethod,
   PrintingPaymentStatus,
 } from '@prisma/client';
@@ -50,17 +51,36 @@ function formatPrintingOrder(order: any) {
       ? Number(order.confirmedTotal)
       : Number(order.estimatedTotal);
 
+  const isRegistered = Boolean(
+    order.customer?.userId || (order.user && order.user.role === 'CUSTOMER')
+  );
+  const customerAccountType: 'Registered' | 'Guest' = isRegistered ? 'Registered' : 'Guest';
+  const customerUniqueId: string | null = order.customerId || order.userId || null;
+
   return {
     id: order.id,
     orderNumber: order.orderNumber,
     userId: order.userId,
     customerId: order.customerId,
+    customerUniqueId,
+    customerAccountType,
+    customerFullName: isRegistered
+      ? order.customer?.name || order.user?.name || order.customerName
+      : order.customerName,
+    customerRegisteredEmail: isRegistered
+      ? order.customer?.email || order.user?.email || order.customerEmail
+      : order.customerEmail,
+    customerRegisteredPhone: isRegistered
+      ? order.customer?.phone || order.customerPhone
+      : order.customerPhone,
     orderType: order.orderType,
     copies: order.copies,
     totalPages: order.totalPages,
     colorMode: order.colorMode,
     paperSize: order.paperSize,
     printingSide: order.printingSide,
+    reductionPercent: order.reductionPercent ?? null,
+    pageRange: order.pageRange ?? null,
     binding: order.binding,
     lamination: order.lamination,
     stickFile: order.stickFile,
@@ -89,7 +109,12 @@ function formatPrintingOrder(order: any) {
     adminNotes: order.adminNotes,
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus,
+    paymentProvider: order.paymentProvider ?? null,
     paymentReference: order.paymentReference,
+    paymentVerifiedByUserId: order.paymentVerifiedByUserId ?? null,
+    paymentVerifiedByName: order.paymentVerifiedByName ?? null,
+    paymentRejectionReason: order.paymentRejectionReason ?? null,
+    paymentRejectedAt: order.paymentRejectedAt ?? null,
     paidAt: order.paidAt,
     readyAt: order.readyAt,
     completedAt: order.completedAt,
@@ -112,18 +137,33 @@ function formatPrintingOrder(order: any) {
   };
 }
 
-async function generateUniquePrintingOrderNumber(): Promise<string> {
+async function nextSequentialPrintingOrderNumber(tx: Prisma.TransactionClient): Promise<string> {
   const year = new Date().getFullYear();
-  for (let i = 0; i < 12; i++) {
-    const rand = Math.floor(1000 + Math.random() * 9000);
-    const candidate = `PRT-${year}-${rand}`;
-    const existing = await prisma.printingOrder.findUnique({
+  const prefix = `PRT-${year}-`;
+
+  while (true) {
+    const rows = await tx.$queryRaw<Array<{ lastValue: number }>>`
+      INSERT INTO "printing_order_sequences" ("year", "lastValue")
+      VALUES (
+        ${year},
+        COALESCE(
+          (SELECT COUNT(*)::int FROM "printing_orders" WHERE "orderNumber" LIKE ${`${prefix}%`}),
+          0
+        ) + 1
+      )
+      ON CONFLICT ("year") DO UPDATE
+      SET "lastValue" = "printing_order_sequences"."lastValue" + 1
+      RETURNING "lastValue";
+    `;
+
+    const seq = rows[0]?.lastValue ?? 1;
+    const candidate = `${prefix}${String(seq).padStart(6, '0')}`;
+    const existing = await tx.printingOrder.findUnique({
       where: { orderNumber: candidate },
       select: { id: true },
     });
     if (!existing) return candidate;
   }
-  return `PRT-${year}-${Date.now().toString().slice(-6)}`;
 }
 
 function canUserAccessOrder(
@@ -498,13 +538,15 @@ export async function createPrintingOrder(req: Request, res: Response, next: Nex
         stickFile: body.stickFile,
         urgentPriority: body.urgentPriority,
         hasManualPageCount,
+        reductionPercent: body.reductionPercent ?? null,
+        pageRange: body.pageRange ?? null,
       },
       config
     );
 
-    const orderNumber = await generateUniquePrintingOrderNumber();
-
     const createdOrder = await prisma.$transaction(async (tx) => {
+      const orderNumber = await nextSequentialPrintingOrderNumber(tx);
+
       // Ensure Customer record exists and is linked to this User
       const customer = await tx.customer.upsert({
         where: { email: user.email.toLowerCase() },
@@ -533,6 +575,14 @@ export async function createPrintingOrder(req: Request, res: Response, next: Nex
           colorMode: body.colorMode,
           paperSize: body.paperSize,
           printingSide: body.printingSide,
+          reductionPercent:
+            body.orderType === PrintingOrderType.MICRO_XEROX
+              ? body.reductionPercent ?? 75
+              : null,
+          pageRange:
+            body.orderType === PrintingOrderType.MICRO_XEROX
+              ? body.pageRange?.trim() || 'All pages'
+              : null,
           binding: body.binding,
           lamination: body.lamination,
           stickFile: body.stickFile,
@@ -552,7 +602,13 @@ export async function createPrintingOrder(req: Request, res: Response, next: Nex
           pricingSnapshot: breakdown as unknown as Prisma.InputJsonValue,
           status: PrintingOrderStatus.PENDING_REVIEW,
           paymentMethod: body.paymentMethod,
-          paymentStatus: PrintingPaymentStatus.PENDING,
+          paymentProvider: body.paymentProvider?.trim() || null,
+          paymentReference: body.paymentReference?.trim() || null,
+          paymentStatus:
+            body.paymentMethod === PrintingPaymentMethod.UPI ||
+            body.paymentMethod === PrintingPaymentMethod.QR_CODE
+              ? PrintingPaymentStatus.PENDING_VERIFICATION
+              : PrintingPaymentStatus.PENDING,
         },
       });
 
@@ -679,8 +735,9 @@ export async function payPrintingOrder(req: Request, res: Response, next: NextFu
     }
 
     const { id } = req.params;
-    const { paymentMethod, paymentReference } = req.body as {
+    const { paymentMethod, paymentProvider, paymentReference } = req.body as {
       paymentMethod: PrintingPaymentMethod;
+      paymentProvider?: string;
       paymentReference?: string;
     };
 
@@ -716,7 +773,10 @@ export async function payPrintingOrder(req: Request, res: Response, next: NextFu
         );
       }
 
-      if (paymentMethod === PrintingPaymentMethod.UPI) {
+      if (
+        paymentMethod === PrintingPaymentMethod.UPI ||
+        paymentMethod === PrintingPaymentMethod.QR_CODE
+      ) {
         const cleanRef = (paymentReference || '').trim();
         if (cleanRef.length < 4) {
           throw new AppError(
@@ -726,7 +786,11 @@ export async function payPrintingOrder(req: Request, res: Response, next: NextFu
           );
         }
 
-        if (order.paymentReference && order.paymentReference === cleanRef) {
+        if (
+          order.paymentReference &&
+          order.paymentReference === cleanRef &&
+          order.paymentStatus !== PrintingPaymentStatus.FAILED
+        ) {
           throw new AppError(
             'This UPI payment reference has already been submitted for verification.',
             409,
@@ -742,8 +806,12 @@ export async function payPrintingOrder(req: Request, res: Response, next: NextFu
         const saved = await tx.printingOrder.update({
           where: { id: order.id },
           data: {
-            paymentMethod: PrintingPaymentMethod.UPI,
+            paymentMethod,
+            paymentProvider: paymentProvider?.trim() || order.paymentProvider || null,
             paymentReference: cleanRef,
+            paymentStatus: PrintingPaymentStatus.PENDING_VERIFICATION,
+            paymentRejectionReason: null,
+            paymentRejectedAt: null,
             status: nextStatus,
           },
         });
@@ -753,7 +821,7 @@ export async function payPrintingOrder(req: Request, res: Response, next: NextFu
             orderId: order.id,
             fromStatus: order.status,
             toStatus: nextStatus,
-            note: `Customer submitted UPI payment reference (${cleanRef}) — pending counter verification.`,
+            note: `Customer submitted ${paymentMethod === PrintingPaymentMethod.QR_CODE ? 'QR Code' : 'UPI'} payment reference (${cleanRef}) — pending admin verification.`,
             changedByUserId: user.userId,
           },
         });
@@ -909,9 +977,12 @@ export async function getAdminPrintingOrders(req: Request, res: Response, next: 
       const term = search.trim();
       where.OR = [
         { orderNumber: { contains: term, mode: 'insensitive' } },
+        { customerId: { equals: term } },
+        { userId: { equals: term } },
         { customerName: { contains: term, mode: 'insensitive' } },
         { customerEmail: { contains: term, mode: 'insensitive' } },
         { customerPhone: { contains: term, mode: 'insensitive' } },
+        { paymentReference: { contains: term, mode: 'insensitive' } },
         { documents: { some: { originalName: { contains: term, mode: 'insensitive' } } } },
       ];
     }
@@ -926,6 +997,12 @@ export async function getAdminPrintingOrders(req: Request, res: Response, next: 
         skip,
         take: limit,
         include: {
+          customer: {
+            select: { id: true, name: true, email: true, phone: true, userId: true },
+          },
+          user: {
+            select: { id: true, name: true, email: true, role: true },
+          },
           documents: { orderBy: { createdAt: 'asc' } },
           statusHistory: {
             orderBy: { createdAt: 'asc' },
@@ -978,8 +1055,22 @@ export async function adminUpdatePrintingOrder(req: Request, res: Response, next
       adminNotes?: string | null;
       paymentStatus?: PrintingPaymentStatus;
       paymentMethod?: PrintingPaymentMethod;
+      paymentProvider?: string | null;
       paymentReference?: string | null;
+      paymentRejectionReason?: string | null;
+      paidAt?: Date | null;
     };
+
+    // Only authenticated ADMIN users may confirm or reject payments
+    if (body.paymentStatus !== undefined || body.status === PrintingOrderStatus.PAID) {
+      if (staffUser.role !== 'ADMIN') {
+        throw new AppError(
+          'Access forbidden. Only an authenticated administrator can confirm or reject payments.',
+          403,
+          'FORBIDDEN'
+        );
+      }
+    }
 
     const updated = await prisma.$transaction(async (tx) => {
       const existing = await tx.printingOrder.findUnique({ where: { id } });
@@ -1022,36 +1113,93 @@ export async function adminUpdatePrintingOrder(req: Request, res: Response, next
       if (body.paymentMethod !== undefined) {
         updateData.paymentMethod = body.paymentMethod;
       }
+      if (body.paymentProvider !== undefined) {
+        updateData.paymentProvider = body.paymentProvider?.trim() || null;
+      }
       if (body.paymentReference !== undefined) {
         updateData.paymentReference = body.paymentReference?.trim() || null;
       }
+
+      if (
+        existing.paymentStatus === PrintingPaymentStatus.PAID &&
+        (body.paymentStatus === PrintingPaymentStatus.PAID ||
+          body.status === PrintingOrderStatus.PAID)
+      ) {
+        throw new AppError(
+          'Payment has already been confirmed as PAID for this order.',
+          409,
+          'ALREADY_PAID'
+        );
+      }
+
       if (body.paymentStatus !== undefined && body.paymentStatus !== existing.paymentStatus) {
         if (
           existing.paymentStatus === PrintingPaymentStatus.PAID &&
-          body.paymentStatus === PrintingPaymentStatus.PENDING
+          (body.paymentStatus === PrintingPaymentStatus.PENDING ||
+            body.paymentStatus === PrintingPaymentStatus.PENDING_VERIFICATION ||
+            body.paymentStatus === PrintingPaymentStatus.FAILED)
         ) {
           throw new AppError(
-            'A paid order cannot be reverted back to unpaid pending status.',
+            'A paid order cannot be reverted back to unpaid or rejected payment status.',
             400,
             'INVALID_PAYMENT_TRANSITION'
           );
         }
-        nextPaymentStatus = body.paymentStatus;
-        updateData.paymentStatus = body.paymentStatus;
-        if (body.paymentStatus === PrintingPaymentStatus.PAID) {
-          updateData.paidAt = new Date();
+
+        if (body.paymentStatus === PrintingPaymentStatus.FAILED) {
+          const rejectReason = (body.paymentRejectionReason || '').trim();
+          if (rejectReason.length < 5) {
+            throw new AppError(
+              'Please provide a clear payment rejection reason (at least 5 characters).',
+              400,
+              'PAYMENT_REJECTION_REASON_REQUIRED'
+            );
+          }
+          nextPaymentStatus = PrintingPaymentStatus.FAILED;
+          updateData.paymentStatus = PrintingPaymentStatus.FAILED;
+          updateData.paymentRejectionReason = rejectReason;
+          updateData.paymentRejectedAt = new Date();
+          updateData.paymentVerifiedByUserId = staffUser.userId;
+          updateData.paymentVerifiedByName = staffUser.name || staffUser.email;
+          const retainedRef =
+            body.paymentReference !== undefined
+              ? body.paymentReference?.trim() || existing.paymentReference
+              : existing.paymentReference;
+          historyNotes.push(
+            `Payment rejected by ${staffUser.name || staffUser.email}${
+              retainedRef ? ` (Ref: ${retainedRef})` : ''
+            }: ${rejectReason}`
+          );
+        } else if (body.paymentStatus === PrintingPaymentStatus.PAID) {
+          nextPaymentStatus = PrintingPaymentStatus.PAID;
+          updateData.paymentStatus = PrintingPaymentStatus.PAID;
+          updateData.paidAt = body.paidAt ? new Date(body.paidAt) : new Date();
+          updateData.paymentVerifiedByUserId = staffUser.userId;
+          updateData.paymentVerifiedByName = staffUser.name || staffUser.email;
+          updateData.paymentRejectionReason = null;
+          updateData.paymentRejectedAt = null;
           updateData.isPriceConfirmed = true;
           if (existing.confirmedTotal === null && body.confirmedTotal === undefined) {
             updateData.confirmedTotal = existing.estimatedTotal;
           }
+          const resolvedProvider =
+            body.paymentProvider !== undefined
+              ? body.paymentProvider?.trim() || null
+              : existing.paymentProvider;
+          const resolvedRef =
+            body.paymentReference !== undefined
+              ? body.paymentReference?.trim() || null
+              : existing.paymentReference;
           historyNotes.push(
-            `Payment verified as PAID (${body.paymentMethod || existing.paymentMethod}${
-              body.paymentReference || existing.paymentReference
-                ? ` • Ref: ${body.paymentReference || existing.paymentReference}`
-                : ''
+            `Payment verified as PAID by ${staffUser.name || staffUser.email} (${
+              body.paymentMethod || existing.paymentMethod
+            }${resolvedProvider ? ` • ${resolvedProvider}` : ''}${
+              resolvedRef ? ` • Ref: ${resolvedRef}` : ''
             })`
           );
         } else {
+          nextPaymentStatus = body.paymentStatus;
+          updateData.paymentStatus = body.paymentStatus;
           historyNotes.push(`Payment status updated to ${body.paymentStatus}`);
         }
       }
@@ -1091,7 +1239,11 @@ export async function adminUpdatePrintingOrder(req: Request, res: Response, next
           if (nextPaymentStatus !== PrintingPaymentStatus.PAID) {
             nextPaymentStatus = PrintingPaymentStatus.PAID;
             updateData.paymentStatus = PrintingPaymentStatus.PAID;
-            updateData.paidAt = new Date();
+            updateData.paidAt = body.paidAt ? new Date(body.paidAt) : new Date();
+            updateData.paymentVerifiedByUserId = staffUser.userId;
+            updateData.paymentVerifiedByName = staffUser.name || staffUser.email;
+            updateData.paymentRejectionReason = null;
+            updateData.paymentRejectedAt = null;
             updateData.isPriceConfirmed = true;
             if (existing.confirmedTotal === null && body.confirmedTotal === undefined) {
               updateData.confirmedTotal = existing.estimatedTotal;
@@ -1151,6 +1303,12 @@ export async function adminUpdatePrintingOrder(req: Request, res: Response, next
       return tx.printingOrder.findUniqueOrThrow({
         where: { id: existing.id },
         include: {
+          customer: {
+            select: { id: true, name: true, email: true, phone: true, userId: true },
+          },
+          user: {
+            select: { id: true, name: true, email: true, role: true },
+          },
           documents: { orderBy: { createdAt: 'asc' } },
           statusHistory: {
             orderBy: { createdAt: 'asc' },

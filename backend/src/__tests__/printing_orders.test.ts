@@ -13,6 +13,7 @@ let cashierCsrf: string;
 let customerACookie: string;
 let customerACsrf: string;
 let customerBCookie: string;
+let customerBCsrf: string;
 
 const createdOrderIds: string[] = [];
 const createdDocIds: string[] = [];
@@ -130,6 +131,7 @@ beforeAll(async () => {
     ? custBLogin.headers['set-cookie']
     : [custBLogin.headers['set-cookie']]
   ).join('; ');
+  customerBCsrf = custBLogin.body.data.csrfToken;
 });
 
 afterAll(async () => {
@@ -487,15 +489,16 @@ describe('Digital Printing Order Management System API Suite', () => {
     expect(acceptRes.body.data.confirmedTotal).toBe(220);
     expect(acceptRes.body.data.isPriceConfirmed).toBe(true);
 
-    // Customer submits UPI reference (remains PENDING until staff confirms)
+    // Customer submits UPI reference (sets PENDING_VERIFICATION until admin confirms)
     const payRes = await request(app)
       .post(`/api/v1/printing/orders/${createdOrderId}/pay`)
       .set('Cookie', customerACookie)
       .set('X-CSRF-Token', customerACsrf)
-      .send({ paymentMethod: 'UPI', paymentReference: 'UTR4321987654' });
+      .send({ paymentMethod: 'UPI', paymentProvider: 'Google Pay', paymentReference: 'UTR4321987654' });
     expect(payRes.status).toBe(200);
     expect(payRes.body.data.status).toBe('PAYMENT_PENDING');
-    expect(payRes.body.data.paymentStatus).toBe('PENDING');
+    expect(payRes.body.data.paymentStatus).toBe('PENDING_VERIFICATION');
+    expect(payRes.body.data.paymentProvider).toBe('Google Pay');
 
     // Duplicate same UPI ref blocked
     const dupPay = await request(app)
@@ -504,6 +507,36 @@ describe('Digital Printing Order Management System API Suite', () => {
       .set('X-CSRF-Token', customerACsrf)
       .send({ paymentMethod: 'UPI', paymentReference: 'UTR4321987654' });
     expect(dupPay.status).toBe(409);
+
+    // Non-admin (cashier) cannot confirm or reject payment
+    const cashierConfirm = await request(app)
+      .patch(`/api/v1/printing/admin/orders/${createdOrderId}`)
+      .set('Cookie', cashierCookie)
+      .set('X-CSRF-Token', cashierCsrf)
+      .send({ paymentStatus: 'PAID', paymentMethod: 'UPI', paymentReference: 'UTR4321987654' });
+    expect(cashierConfirm.status).toBe(403);
+
+    // Admin rejects payment without reason -> 400
+    const rejectMissingReason = await request(app)
+      .patch(`/api/v1/printing/admin/orders/${createdOrderId}`)
+      .set('Cookie', adminCookie)
+      .set('X-CSRF-Token', adminCsrf)
+      .send({ paymentStatus: 'FAILED', paymentRejectionReason: 'bad' });
+    expect(rejectMissingReason.status).toBe(400);
+
+    // Admin rejects payment with reason -> retains UTR & records reason
+    const rejectPay = await request(app)
+      .patch(`/api/v1/printing/admin/orders/${createdOrderId}`)
+      .set('Cookie', adminCookie)
+      .set('X-CSRF-Token', adminCsrf)
+      .send({
+        paymentStatus: 'FAILED',
+        paymentRejectionReason: 'UTR not found in bank statement',
+      });
+    expect(rejectPay.status).toBe(200);
+    expect(rejectPay.body.data.paymentStatus).toBe('FAILED');
+    expect(rejectPay.body.data.paymentReference).toBe('UTR4321987654');
+    expect(rejectPay.body.data.paymentRejectionReason).toBe('UTR not found in bank statement');
 
     // Cannot mark COMPLETED before payment is PAID
     const prematureComplete = await request(app)
@@ -521,14 +554,30 @@ describe('Digital Printing Order Management System API Suite', () => {
     expect(unpaidComplete.status).toBe(400);
     expect(unpaidComplete.body.error.code).toBe('PAYMENT_REQUIRED_BEFORE_COMPLETION');
 
-    // Staff confirms payment PAID
+    // Admin confirms payment PAID -> records admin identity & timestamp
     const paidRes = await request(app)
       .patch(`/api/v1/printing/admin/orders/${createdOrderId}`)
       .set('Cookie', adminCookie)
       .set('X-CSRF-Token', adminCsrf)
-      .send({ paymentStatus: 'PAID', paymentMethod: 'UPI', paymentReference: 'UTR4321987654' });
+      .send({
+        paymentStatus: 'PAID',
+        paymentMethod: 'UPI',
+        paymentProvider: 'Google Pay',
+        paymentReference: 'UTR4321987654',
+      });
     expect(paidRes.status).toBe(200);
     expect(paidRes.body.data.paymentStatus).toBe('PAID');
+    expect(paidRes.body.data.paymentVerifiedByName).toBeTruthy();
+    expect(paidRes.body.data.paidAt).toBeTruthy();
+
+    // Duplicate payment confirmation blocked
+    const dupConfirm = await request(app)
+      .patch(`/api/v1/printing/admin/orders/${createdOrderId}`)
+      .set('Cookie', adminCookie)
+      .set('X-CSRF-Token', adminCsrf)
+      .send({ paymentStatus: 'PAID', paymentMethod: 'UPI', paymentReference: 'UTR4321987654' });
+    expect(dupConfirm.status).toBe(409);
+    expect(dupConfirm.body.error.code).toBe('ALREADY_PAID');
 
     // Price cannot be modified once PAID
     const lockedPrice = await request(app)
@@ -565,5 +614,263 @@ describe('Digital Printing Order Management System API Suite', () => {
       .send({ status: 'PENDING_REVIEW' });
     expect(backwardRes.status).toBe(400);
     expect(backwardRes.body.error.code).toBe('INVALID_STATUS_TRANSITION');
+  });
+
+  it('keeps customer identities distinct across different registered customers in admin queue', async () => {
+    const pdfBufB = await buildPdfBuffer(2);
+    const uploadB = await request(app)
+      .post('/api/v1/printing/documents/upload')
+      .attach('file', pdfBufB, {
+        filename: 'customer-b.pdf',
+        contentType: 'application/pdf',
+      });
+    expect(uploadB.status).toBe(201);
+    const docB = uploadB.body.data;
+    createdDocIds.push(docB.id);
+
+    const orderBRes = await request(app)
+      .post('/api/v1/printing/orders')
+      .set('Cookie', customerBCookie)
+      .set('X-CSRF-Token', customerBCsrf)
+      .send({
+        orderType: 'DOCUMENT_PRINTING',
+        copies: 1,
+        colorMode: 'BW',
+        paperSize: 'A4',
+        printingSide: 'SINGLE_SIDED',
+        binding: 'NONE',
+        customerName: 'Print Customer B',
+        customerPhone: '9888877777',
+        paymentMethod: 'UPI',
+        documents: [{ documentId: docB.id, uploadToken: docB.uploadToken, pageCount: 2 }],
+      });
+    expect(orderBRes.status).toBe(201);
+    const orderBId = orderBRes.body.data.id;
+
+    const adminListRes = await request(app)
+      .get('/api/v1/printing/admin/orders')
+      .set('Cookie', adminCookie);
+    expect(adminListRes.status).toBe(200);
+
+    const orderA = adminListRes.body.data.orders.find((o: any) => o.id === createdOrderId);
+    const orderB = adminListRes.body.data.orders.find((o: any) => o.id === orderBId);
+
+    expect(orderA).toBeTruthy();
+    expect(orderB).toBeTruthy();
+    expect(orderA.customerAccountType).toBe('Registered');
+    expect(orderB.customerAccountType).toBe('Registered');
+    expect(orderA.customerUniqueId).toBeTruthy();
+    expect(orderB.customerUniqueId).toBeTruthy();
+    expect(orderA.customerUniqueId).not.toBe(orderB.customerUniqueId);
+    expect(orderA.customerRegisteredEmail).toBe('print.cust.a@example.in');
+    expect(orderB.customerRegisteredEmail).toBe('print.cust.b@example.in');
+    expect(orderA.customerRegisteredEmail).not.toBe('print.admin@example.in');
+    expect(orderB.customerRegisteredEmail).not.toBe('print.admin@example.in');
+
+    // Filtering by customerUniqueId returns only that customer's orders
+    const filteredB = await request(app)
+      .get(`/api/v1/printing/admin/orders?search=${encodeURIComponent(orderB.customerUniqueId)}`)
+      .set('Cookie', adminCookie);
+    expect(filteredB.status).toBe(200);
+    expect(filteredB.body.data.orders.length).toBeGreaterThanOrEqual(1);
+    for (const ord of filteredB.body.data.orders) {
+      expect(ord.customerUniqueId).toBe(orderB.customerUniqueId);
+    }
+  });
+
+  it('generates sequential unique PRT-YYYY-000001 Order IDs under simultaneous submissions and supports Order ID search', async () => {
+    const [buf1, buf2] = await Promise.all([buildPdfBuffer(1), buildPdfBuffer(2)]);
+    const [up1, up2] = await Promise.all([
+      request(app)
+        .post('/api/v1/printing/documents/upload')
+        .attach('file', buf1, { filename: 'concurrent-1.pdf', contentType: 'application/pdf' }),
+      request(app)
+        .post('/api/v1/printing/documents/upload')
+        .attach('file', buf2, { filename: 'concurrent-2.pdf', contentType: 'application/pdf' }),
+    ]);
+    expect(up1.status).toBe(201);
+    expect(up2.status).toBe(201);
+    createdDocIds.push(up1.body.data.id, up2.body.data.id);
+
+    const [res1, res2] = await Promise.all([
+      request(app)
+        .post('/api/v1/printing/orders')
+        .set('Cookie', customerACookie)
+        .set('X-CSRF-Token', customerACsrf)
+        .send({
+          orderType: 'DOCUMENT_PRINTING',
+          copies: 1,
+          colorMode: 'BW',
+          paperSize: 'A4',
+          printingSide: 'SINGLE_SIDED',
+          binding: 'NONE',
+          customerName: 'Print Customer A',
+          customerPhone: '9848012345',
+          paymentMethod: 'UPI',
+          documents: [{ documentId: up1.body.data.id, uploadToken: up1.body.data.uploadToken, pageCount: 1 }],
+        }),
+      request(app)
+        .post('/api/v1/printing/orders')
+        .set('Cookie', customerBCookie)
+        .set('X-CSRF-Token', customerBCsrf)
+        .send({
+          orderType: 'DOCUMENT_PRINTING',
+          copies: 1,
+          colorMode: 'COLOUR',
+          paperSize: 'A4',
+          printingSide: 'DOUBLE_SIDED',
+          binding: 'NONE',
+          customerName: 'Print Customer B',
+          customerPhone: '9888877777',
+          paymentMethod: 'QR_CODE',
+          documents: [{ documentId: up2.body.data.id, uploadToken: up2.body.data.uploadToken, pageCount: 2 }],
+        }),
+    ]);
+
+    expect(res1.status).toBe(201);
+    expect(res2.status).toBe(201);
+
+    const orderNum1: string = res1.body.data.orderNumber;
+    const orderNum2: string = res2.body.data.orderNumber;
+    const year = new Date().getFullYear();
+    const pattern = new RegExp(`^PRT-${year}-\\d{6}$`);
+
+    expect(orderNum1).toMatch(pattern);
+    expect(orderNum2).toMatch(pattern);
+    expect(orderNum1).not.toBe(orderNum2);
+    expect(res1.body.data.paymentStatus).toBe('PENDING_VERIFICATION');
+    expect(res2.body.data.paymentStatus).toBe('PENDING_VERIFICATION');
+
+    // Search by exact Order ID in Admin queue
+    const searchRes = await request(app)
+      .get(`/api/v1/printing/admin/orders?search=${encodeURIComponent(orderNum2)}`)
+      .set('Cookie', adminCookie);
+    expect(searchRes.status).toBe(200);
+    expect(searchRes.body.data.orders.length).toBe(1);
+    expect(searchRes.body.data.orders[0].orderNumber).toBe(orderNum2);
+    expect(searchRes.body.data.orders[0].customerRegisteredEmail).toBe('print.cust.b@example.in');
+    expect(searchRes.body.data.orders[0].documents[0].originalName).toBe('concurrent-2.pdf');
+  });
+
+  it('supports Micro Xerox pricing, page range, reductionPercent, order creation, and Mini Xerox alongside Document Print', async () => {
+    // 1a. 10 B&W sheets = ₹50
+    const calcBw10 = await request(app)
+      .post('/api/v1/printing/calculate')
+      .send({
+        orderType: 'MICRO_XEROX',
+        totalPages: 10,
+        copies: 1,
+        colorMode: 'BW',
+        paperSize: 'A4',
+        printingSide: 'SINGLE_SIDED',
+        reductionPercent: 75,
+      });
+    expect(calcBw10.status).toBe(200);
+    expect(calcBw10.body.data.outputSheets).toBe(10);
+    expect(calcBw10.body.data.estimatedTotal).toBe(50);
+
+    // 1b. 10 Colour sheets = ₹100
+    const calcCol10 = await request(app)
+      .post('/api/v1/printing/calculate')
+      .send({
+        orderType: 'MICRO_XEROX',
+        totalPages: 10,
+        copies: 1,
+        colorMode: 'COLOUR',
+        paperSize: 'A4',
+        printingSide: 'SINGLE_SIDED',
+        reductionPercent: 75,
+      });
+    expect(calcCol10.status).toBe(200);
+    expect(calcCol10.body.data.outputSheets).toBe(10);
+    expect(calcCol10.body.data.estimatedTotal).toBe(100);
+
+    // 1c. Price calculation for Micro Xerox with custom page range & double-sided (4 output sheets × ₹5 = ₹20)
+    const calcRes = await request(app)
+      .post('/api/v1/printing/calculate')
+      .send({
+        orderType: 'MICRO_XEROX',
+        totalPages: 5,
+        copies: 2,
+        colorMode: 'BW',
+        paperSize: 'A4',
+        printingSide: 'DOUBLE_SIDED',
+        reductionPercent: 70,
+        pageRange: '1-3',
+      });
+    expect(calcRes.status).toBe(200);
+    expect(calcRes.body.data.selectedPages).toBe(3);
+    expect(calcRes.body.data.totalPrintedPages).toBe(6);
+    expect(calcRes.body.data.outputSheets).toBe(4);
+    expect(calcRes.body.data.estimatedTotal).toBe(20);
+
+    // 2. Upload PDF and create a Micro Xerox order
+    const pdfBuf = await buildPdfBuffer(3);
+    const upRes = await request(app)
+      .post('/api/v1/printing/documents/upload')
+      .attach('file', pdfBuf, { filename: 'micro-notes.pdf', contentType: 'application/pdf' });
+    expect(upRes.status).toBe(201);
+    createdDocIds.push(upRes.body.data.id);
+
+    const microOrderRes = await request(app)
+      .post('/api/v1/printing/orders')
+      .set('Cookie', customerACookie)
+      .set('X-CSRF-Token', customerACsrf)
+      .send({
+        orderType: 'MICRO_XEROX',
+        copies: 2,
+        colorMode: 'COLOUR',
+        paperSize: 'A3',
+        printingSide: 'SINGLE_SIDED',
+        reductionPercent: 60,
+        pageRange: '1-2',
+        binding: 'NONE',
+        customerName: 'Print Customer A',
+        customerPhone: '9848012345',
+        paymentMethod: 'UPI',
+        documents: [
+          {
+            documentId: upRes.body.data.id,
+            uploadToken: upRes.body.data.uploadToken,
+            pageCount: 3,
+          },
+        ],
+      });
+
+    expect(microOrderRes.status).toBe(201);
+    const microOrder = microOrderRes.body.data;
+    expect(microOrder.orderType).toBe('MICRO_XEROX');
+    expect(microOrder.reductionPercent).toBe(60);
+    expect(microOrder.pageRange).toBe('1-2');
+    expect(microOrder.totalPages).toBe(3);
+    expect(microOrder.paymentStatus).toBe('PENDING_VERIFICATION');
+
+    // 3. Verify visible in customer order history & admin queue
+    const myRes = await request(app)
+      .get('/api/v1/printing/orders/my')
+      .set('Cookie', customerACookie);
+    expect(myRes.status).toBe(200);
+    expect(myRes.body.data.some((o: any) => o.id === microOrder.id && o.orderType === 'MICRO_XEROX')).toBe(true);
+
+    const adminRes = await request(app)
+      .get(`/api/v1/printing/admin/orders?search=${encodeURIComponent(microOrder.orderNumber)}`)
+      .set('Cookie', adminCookie);
+    expect(adminRes.status).toBe(200);
+    expect(adminRes.body.data.orders[0].orderType).toBe('MICRO_XEROX');
+    expect(adminRes.body.data.orders[0].reductionPercent).toBe(60);
+
+    // 4. Verify Mini Xerox (Photos) price calculation still works
+    const miniCalc = await request(app)
+      .post('/api/v1/printing/calculate')
+      .send({
+        orderType: 'MINI_XEROX_PHOTOS',
+        totalPages: 2,
+        copies: 1,
+        colorMode: 'COLOUR',
+        paperSize: 'A4',
+        printingSide: 'SINGLE_SIDED',
+      });
+    expect(miniCalc.status).toBe(200);
+    expect(miniCalc.body.data.estimatedTotal).toBeGreaterThan(0);
   });
 });

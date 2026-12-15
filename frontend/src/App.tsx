@@ -31,7 +31,6 @@ import { AdminInventoryPage } from './pages/admin/AdminInventoryPage';
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
 import { AdminPrintingOrdersPage } from './pages/admin/AdminPrintingOrdersPage';
 import { AdminBillingPage } from './pages/admin/AdminBillingPage';
-import { AdminSuppliersPage } from './pages/admin/AdminSuppliersPage';
 import { AdminReportsPage } from './pages/admin/AdminReportsPage';
 
 // 404 Page
@@ -142,7 +141,6 @@ export function App() {
                 <Route path="orders" element={<AdminOrdersPage />} />
                 <Route path="printing-orders" element={<AdminPrintingOrdersPage />} />
                 <Route path="billing" element={<AdminBillingPage />} />
-                <Route path="suppliers" element={<AdminSuppliersPage />} />
                 <Route path="reports" element={<AdminReportsPage />} />
                 <Route path="*" element={<Navigate to="/admin" replace />} />
               </Route>

@@ -27,6 +27,8 @@ export const calculatePrintingPriceSchema = z.object({
   stickFile: z.boolean().default(false),
   urgentPriority: z.boolean().default(false),
   hasManualPageCount: z.boolean().optional().default(false),
+  reductionPercent: z.coerce.number().int().min(20).max(95).optional().nullable(),
+  pageRange: z.string().trim().max(120).optional().nullable(),
 });
 
 export const createPrintingOrderSchema = z.object({
@@ -40,6 +42,8 @@ export const createPrintingOrderSchema = z.object({
   lamination: z.boolean().default(false),
   stickFile: z.boolean().default(false),
   urgentPriority: z.boolean().default(false),
+  reductionPercent: z.coerce.number().int().min(20).max(95).optional().nullable(),
+  pageRange: z.string().trim().max(120).optional().nullable(),
   customerName: z.string().trim().min(2, 'Customer name is required').max(100),
   customerPhone: z
     .string()
@@ -48,6 +52,8 @@ export const createPrintingOrderSchema = z.object({
     .max(20),
   instructions: z.string().trim().max(2000).optional().or(z.literal('')),
   paymentMethod: z.nativeEnum(PrintingPaymentMethod).default(PrintingPaymentMethod.COUNTER_CASH),
+  paymentProvider: z.string().trim().max(60).optional(),
+  paymentReference: z.string().trim().max(120).optional(),
   documents: z
     .array(
       z.object({
@@ -66,6 +72,7 @@ export const deleteStagedDocumentSchema = z.object({
 
 export const customerPayOrderSchema = z.object({
   paymentMethod: z.nativeEnum(PrintingPaymentMethod),
+  paymentProvider: z.string().trim().max(60).optional(),
   paymentReference: z.string().trim().max(120).optional(),
 });
 
@@ -88,7 +95,10 @@ export const adminUpdatePrintingOrderSchema = z.object({
   adminNotes: z.string().trim().max(2000).optional().nullable(),
   paymentStatus: z.nativeEnum(PrintingPaymentStatus).optional(),
   paymentMethod: z.nativeEnum(PrintingPaymentMethod).optional(),
+  paymentProvider: z.string().trim().max(60).optional().nullable(),
   paymentReference: z.string().trim().max(120).optional().nullable(),
+  paymentRejectionReason: z.string().trim().max(1000).optional().nullable(),
+  paidAt: z.coerce.date().optional().nullable(),
 });
 
 export const updatePricingConfigSchema = z.object({
@@ -102,6 +112,10 @@ export const updatePricingConfigSchema = z.object({
   letterColourPerPage: positiveMoney.optional(),
   letterMixedPerPage: positiveMoney.optional(),
   miniXeroxPhotoPerUnit: positiveMoney.optional(),
+  microXeroxBwA4: positiveMoney.optional(),
+  microXeroxColourA4: positiveMoney.optional(),
+  microXeroxBwA3: positiveMoney.optional(),
+  microXeroxColourA3: positiveMoney.optional(),
   doubleSidedDiscountPercent: z.coerce.number().min(0).max(50).optional(),
   spiralBindingCharge: positiveMoney.optional(),
   thermalBindingCharge: positiveMoney.optional(),

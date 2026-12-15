@@ -14,6 +14,7 @@ import {
   Printer,
   QrCode,
   RefreshCw,
+  Search,
   ShoppingBag,
   XCircle,
 } from 'lucide-react';
@@ -110,6 +111,7 @@ export const OrdersPage: React.FC = () => {
   const [submittingPayment, setSubmittingPayment] = useState<boolean>(false);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [downloadingDocId, setDownloadingDocId] = useState<string | null>(null);
+  const [orderIdSearch, setOrderIdSearch] = useState<string>('');
 
   const fetchMyPrintingOrders = useCallback(async () => {
     if (!isAuthenticated) {
@@ -323,7 +325,27 @@ export const OrdersPage: React.FC = () => {
             />
           ) : (
             <div className="space-y-5">
-              {printingOrders.map((order) => {
+              <div className="relative max-w-sm">
+                <input
+                  type="text"
+                  value={orderIdSearch}
+                  onChange={(e) => setOrderIdSearch(e.target.value)}
+                  placeholder="Track by Order ID (e.g. PRT-2026-000001)"
+                  aria-label="Track by Order ID"
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-[#DFE6F0] rounded-xl text-[#142B4D] placeholder:text-[#5B6E8C] focus:outline-none focus:ring-2 focus:ring-[#082B59]"
+                />
+                <Search className="w-4 h-4 text-[#5B6E8C] absolute left-3 top-2.5 pointer-events-none" />
+              </div>
+
+              {printingOrders
+                .filter((order) =>
+                  orderIdSearch.trim()
+                    ? order.orderNumber
+                        .toLowerCase()
+                        .includes(orderIdSearch.trim().toLowerCase())
+                    : true
+                )
+                .map((order) => {
                 const statusMeta = PRINTING_STATUS_META[order.status];
                 const isPaid = order.paymentStatus === 'PAID';
                 const stepIdx = getProgressIndex(order.status, isPaid);
@@ -469,6 +491,12 @@ export const OrdersPage: React.FC = () => {
                           {COLOR_MODE_LABELS[order.colorMode]} &bull; {PAPER_SIZE_LABELS[order.paperSize]} &bull;{' '}
                           {SIDE_LABELS[order.printingSide]} &bull; {BINDING_LABELS[order.binding]}
                         </p>
+                        {order.orderType === 'MICRO_XEROX' && (
+                          <p className="text-[#082B59] font-medium">
+                            Reduction: <strong>{order.reductionPercent ?? 75}%</strong> &bull; Page Range:{' '}
+                            <strong>{order.pageRange || 'All pages'}</strong>
+                          </p>
+                        )}
                         {(order.lamination || order.stickFile || order.urgentPriority) && (
                           <p className="text-[#0D4380] font-medium">
                             Add-ons:{' '}

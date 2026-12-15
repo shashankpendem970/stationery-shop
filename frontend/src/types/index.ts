@@ -261,7 +261,10 @@ export interface UpdateEnquiryQuotePayload {
 // Digital Printing Order Management System Types
 // =============================================================
 
-export type PrintingOrderType = 'DOCUMENT_PRINTING' | 'MINI_XEROX_PHOTOS';
+export type PrintingOrderType =
+  | 'DOCUMENT_PRINTING'
+  | 'MINI_XEROX_PHOTOS'
+  | 'MICRO_XEROX';
 export type PrintingColorMode = 'BW' | 'COLOUR' | 'MIXED';
 export type PrintingPaperSize = 'A4' | 'A3' | 'LETTER';
 export type PrintingSide = 'SINGLE_SIDED' | 'DOUBLE_SIDED';
@@ -278,8 +281,13 @@ export type PrintingOrderStatus =
   | 'REJECTED'
   | 'CANCELLED';
 
-export type PrintingPaymentMethod = 'COUNTER_CASH' | 'UPI' | 'CARD';
-export type PrintingPaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
+export type PrintingPaymentMethod = 'COUNTER_CASH' | 'UPI' | 'QR_CODE' | 'CARD';
+export type PrintingPaymentStatus =
+  | 'PENDING'
+  | 'PENDING_VERIFICATION'
+  | 'PAID'
+  | 'FAILED'
+  | 'REFUNDED';
 
 export interface PrintingPricingConfig {
   id: string;
@@ -294,6 +302,10 @@ export interface PrintingPricingConfig {
   letterColourPerPage: number;
   letterMixedPerPage: number;
   miniXeroxPhotoPerUnit: number;
+  microXeroxBwA4?: number;
+  microXeroxColourA4?: number;
+  microXeroxBwA3?: number;
+  microXeroxColourA3?: number;
   doubleSidedDiscountPercent: number;
   spiralBindingCharge: number;
   thermalBindingCharge: number;
@@ -309,8 +321,10 @@ export interface PrintingPricingConfig {
 
 export interface PrintingPriceBreakdown {
   totalPages: number;
+  selectedPages?: number;
   copies: number;
   totalPrintedPages: number;
+  outputSheets?: number;
   baseRatePerPage: number;
   effectiveRatePerPage: number;
   grossPrintingCharges: number;
@@ -370,12 +384,19 @@ export interface PrintingOrder {
   orderNumber: string;
   userId: string;
   customerId: string | null;
+  customerUniqueId?: string | null;
+  customerAccountType?: 'Registered' | 'Guest';
+  customerFullName?: string;
+  customerRegisteredEmail?: string;
+  customerRegisteredPhone?: string;
   orderType: PrintingOrderType;
   copies: number;
   totalPages: number;
   colorMode: PrintingColorMode;
   paperSize: PrintingPaperSize;
   printingSide: PrintingSide;
+  reductionPercent?: number | null;
+  pageRange?: string | null;
   binding: PrintingBinding;
   lamination: boolean;
   stickFile: boolean;
@@ -401,7 +422,12 @@ export interface PrintingOrder {
   adminNotes: string | null;
   paymentMethod: PrintingPaymentMethod;
   paymentStatus: PrintingPaymentStatus;
+  paymentProvider?: string | null;
   paymentReference: string | null;
+  paymentVerifiedByUserId?: string | null;
+  paymentVerifiedByName?: string | null;
+  paymentRejectionReason?: string | null;
+  paymentRejectedAt?: string | null;
   paidAt: string | null;
   readyAt: string | null;
   completedAt: string | null;
@@ -418,6 +444,8 @@ export interface CreatePrintingOrderPayload {
   colorMode: PrintingColorMode;
   paperSize: PrintingPaperSize;
   printingSide: PrintingSide;
+  reductionPercent?: number | null;
+  pageRange?: string | null;
   binding: PrintingBinding;
   lamination: boolean;
   stickFile: boolean;

@@ -24,6 +24,8 @@ import { useToast } from '../../context/ToastContext';
 import { Button } from '../../components/common/Button';
 import { EmptyState } from '../../components/common/StateView';
 
+const STAMPS_CATEGORY_SLUG = 'stamps-seals';
+
 export const AdminServicesPage: React.FC = () => {
   const { success, error: toastError } = useToast();
 
@@ -67,12 +69,13 @@ export const AdminServicesPage: React.FC = () => {
       const [cats, servs] = await Promise.all([
         servicesApi.getCategories(),
         servicesApi.getAll({
-          category: selectedCategory !== 'all' ? selectedCategory : undefined,
+          category: selectedCategory !== 'all' ? selectedCategory : STAMPS_CATEGORY_SLUG,
           search: serviceSearch || undefined,
           isActive: 'all',
         }),
       ]);
-      setCategories(cats);
+      const stampCategories = cats.filter((cat) => cat.slug === STAMPS_CATEGORY_SLUG);
+      setCategories(stampCategories);
       setServices(servs);
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Failed to fetch services';
@@ -91,7 +94,11 @@ export const AdminServicesPage: React.FC = () => {
         search: enquirySearch || undefined,
         limit: 100,
       });
-      setEnquiries(res.enquiries);
+      setEnquiries(
+        res.enquiries.filter(
+          (enq) => !enq.serviceCategorySlug || enq.serviceCategorySlug === STAMPS_CATEGORY_SLUG
+        )
+      );
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Failed to fetch enquiries';
       toastError('Fetch Error', msg);
@@ -287,7 +294,7 @@ export const AdminServicesPage: React.FC = () => {
             Service Management Console
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Manage rubber stamps, digital printing, and thesis binding catalog, plus incoming customer quotation requests.
+            Manage custom rubber stamps &amp; seals catalog, plus incoming customer quotation requests.
           </p>
         </div>
 

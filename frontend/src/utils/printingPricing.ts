@@ -24,6 +24,10 @@ export const DEFAULT_PRINTING_PRICING: PrintingPricingConfig = {
   letterColourPerPage: 5,
   letterMixedPerPage: 3.5,
   miniXeroxPhotoPerUnit: 10,
+  microXeroxBwA4: 5,
+  microXeroxColourA4: 10,
+  microXeroxBwA3: 5,
+  microXeroxColourA3: 10,
   doubleSidedDiscountPercent: 10,
   spiralBindingCharge: 20,
   thermalBindingCharge: 50,
@@ -40,6 +44,43 @@ function roundMoney(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
+export function parsePageRangeCount(
+  pageRange: string | null | undefined,
+  maxPages: number
+): number {
+  const safeMax = Math.max(1, Math.floor(maxPages));
+  if (!pageRange || !pageRange.trim() || pageRange.trim().toUpperCase() === 'ALL') {
+    return safeMax;
+  }
+
+  const pages = new Set<number>();
+  const parts = pageRange.split(',');
+  for (const rawPart of parts) {
+    const part = rawPart.trim();
+    if (!part) continue;
+    const rangeMatch = /^(\d+)\s*-\s*(\d+)$/.exec(part);
+    if (rangeMatch) {
+      const start = Math.max(1, Math.min(safeMax, parseInt(rangeMatch[1], 10)));
+      const end = Math.max(1, Math.min(safeMax, parseInt(rangeMatch[2], 10)));
+      const lo = Math.min(start, end);
+      const hi = Math.max(start, end);
+      for (let p = lo; p <= hi; p++) {
+        pages.add(p);
+      }
+      continue;
+    }
+    const singleMatch = /^(\d+)$/.exec(part);
+    if (singleMatch) {
+      const p = parseInt(singleMatch[1], 10);
+      if (p >= 1 && p <= safeMax) {
+        pages.add(p);
+      }
+    }
+  }
+
+  return pages.size > 0 ? pages.size : safeMax;
+}
+
 export function resolveBaseRatePerPage(
   config: PrintingPricingConfig,
   orderType: PrintingOrderType,
@@ -48,6 +89,17 @@ export function resolveBaseRatePerPage(
 ): number {
   if (orderType === 'MINI_XEROX_PHOTOS') {
     return paperSize === 'A3' ? config.a3ColourPerPage : config.miniXeroxPhotoPerUnit;
+  }
+
+  if (orderType === 'MICRO_XEROX') {
+    if (paperSize === 'A3') {
+      return colorMode === 'COLOUR'
+        ? config.microXeroxColourA3 ?? 8
+        : config.microXeroxBwA3 ?? 3;
+    }
+    return colorMode === 'COLOUR'
+      ? config.microXeroxColourA4 ?? 4
+      : config.microXeroxBwA4 ?? 1.5;
   }
 
   if (paperSize === 'A3') {
@@ -80,12 +132,22 @@ export function calculateClientPrintingPrice(
     stickFile: boolean;
     urgentPriority: boolean;
     hasManualPageCount?: boolean;
+    reductionPercent?: number | null;
+    pageRange?: string | null;
   },
   config: PrintingPricingConfig
 ): PrintingPriceBreakdown {
   const totalPages = Math.max(1, Math.floor(input.totalPages || 1));
+  const selectedPages =
+    input.orderType === 'MICRO_XEROX'
+      ? parsePageRangeCount(input.pageRange, totalPages)
+      : totalPages;
   const copies = Math.max(1, Math.floor(input.copies || 1));
-  const totalPrintedPages = totalPages * copies;
+  const totalPrintedPages = selectedPages * copies;
+  const outputSheets =
+    input.printingSide === 'DOUBLE_SIDED'
+      ? Math.ceil(selectedPages / 2) * copies
+      : totalPrintedPages;
 
   const baseRatePerPage = resolveBaseRatePerPage(
     config,
@@ -94,7 +156,9 @@ export function calculateClientPrintingPrice(
     input.colorMode
   );
 
-  const grossPrintingCharges = roundMoney(baseRatePerPage * totalPrintedPages);
+  const billableUnits =
+    input.orderType === 'MICRO_XEROX' ? outputSheets : totalPrintedPages;
+  const grossPrintingCharges = roundMoney(baseRatePerPage * billableUnits);
 
   const doubleSidedApplicable =
     input.orderType === 'DOCUMENT_PRINTING' &&
@@ -142,8 +206,10 @@ export function calculateClientPrintingPrice(
 
   return {
     totalPages,
+    selectedPages,
     copies,
     totalPrintedPages,
+    outputSheets,
     baseRatePerPage,
     effectiveRatePerPage,
     grossPrintingCharges,
@@ -223,6 +289,7 @@ export const PRINTING_STATUS_META: Record<
 export const ORDER_TYPE_LABELS: Record<PrintingOrderType, string> = {
   DOCUMENT_PRINTING: 'Document Print',
   MINI_XEROX_PHOTOS: 'Mini Xerox (Photos)',
+  MICRO_XEROX: 'Micro Xerox',
 };
 
 export const COLOR_MODE_LABELS: Record<PrintingColorMode, string> = {
@@ -251,12 +318,14 @@ export const BINDING_LABELS: Record<PrintingBinding, string> = {
 export const PAYMENT_METHOD_LABELS: Record<PrintingPaymentMethod, string> = {
   COUNTER_CASH: 'Pay at Store Counter',
   UPI: 'UPI (GPay / PhonePe / BHIM)',
+  QR_CODE: 'QR Code',
   CARD: 'Card at Counter',
 };
 
 export const PAYMENT_STATUS_LABELS: Record<PrintingPaymentStatus, string> = {
   PENDING: 'Payment Pending',
+  PENDING_VERIFICATION: 'Pending Verification',
   PAID: 'Paid',
-  FAILED: 'Failed',
+  FAILED: 'Payment Rejected',
   REFUNDED: 'Refunded',
 };
