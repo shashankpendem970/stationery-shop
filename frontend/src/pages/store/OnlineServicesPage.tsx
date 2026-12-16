@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Globe, MessageCircle, Phone, Search } from 'lucide-react';
+import { Globe, MessageCircle, Phone } from 'lucide-react';
 import { AssistedServicesSection } from '../../components/store/AssistedServicesSection';
 import { ASSISTED_SERVICES, SHOP_CONTACT, buildWhatsAppUrl } from '../../data/assistedServices';
 import { EmptyState } from '../../components/common/StateView';
@@ -21,13 +21,9 @@ export const OnlineServicesPage: React.FC = () => {
       ).length
     : ASSISTED_SERVICES.length;
 
-  const handleSearchChange = (val: string) => {
+  const clearSearchQuery = () => {
     const next = new URLSearchParams(searchParams);
-    if (val.trim()) {
-      next.set('q', val);
-    } else {
-      next.delete('q');
-    }
+    next.delete('q');
     setSearchParams(next);
   };
 
@@ -95,49 +91,25 @@ export const OnlineServicesPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Search Bar */}
-      <div className="max-w-[1280px] mx-auto px-3 sm:px-6 pt-6 pb-6">
-        <div className="glass-panel bg-white p-3.5 sm:p-4 rounded-2xl border border-[#DFE6F0] flex items-center">
-          <div className="relative w-full sm:max-w-md">
-            <input
-              type="text"
-              placeholder="Search Passport, PAN, Job forms, EPFO..."
-              value={searchQuery}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              aria-label="Search online services"
-              className="w-full pl-9 pr-14 py-2 text-xs bg-white border border-[#DFE6F0] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0D4380] text-[#142B4D] placeholder-[#5B6E8C]"
-            />
-            <Search className="w-4 h-4 text-[#082B59] absolute left-3 top-2.5 pointer-events-none" />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => handleSearchChange('')}
-                className="absolute right-2.5 top-2 text-xs text-[#5B6E8C] hover:text-[#082B59] font-semibold cursor-pointer"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
       {/* Existing Assisted Services Content & Cards */}
-      {matchCount === 0 ? (
-        <div className="max-w-[1280px] mx-auto px-3 sm:px-6">
-          <EmptyState
-            title="No Online Services Found"
-            description={`No online assistance categories match "${searchQuery}". Try clearing your search.`}
-            actionText="View All Online Services"
-            onAction={() => handleSearchChange('')}
+      <div className="pt-6">
+        {matchCount === 0 ? (
+          <div className="max-w-[1280px] mx-auto px-3 sm:px-6">
+            <EmptyState
+              title="No Online Services Found"
+              description={`No online assistance categories match "${searchQuery}". Try clearing your search.`}
+              actionText="View All Online Services"
+              onAction={clearSearchQuery}
+            />
+          </div>
+        ) : (
+          <AssistedServicesSection
+            id="online-services"
+            showHeaderCard={false}
+            searchQuery={searchQuery}
           />
-        </div>
-      ) : (
-        <AssistedServicesSection
-          id="online-services"
-          showHeaderCard={false}
-          searchQuery={searchQuery}
-        />
-      )}
+        )}
+      </div>
     </div>
   );
 };

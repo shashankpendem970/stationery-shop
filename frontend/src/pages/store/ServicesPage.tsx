@@ -4,7 +4,6 @@ import {
   Stamp,
   Printer,
   BookMarked,
-  Search,
   Sparkles,
   FileCheck2,
   Clock,
@@ -289,13 +288,9 @@ const StampsAndServicesCatalogView: React.FC = () => {
     setSearchParams(next);
   };
 
-  const handleSearchChange = (val: string) => {
+  const clearSearchQuery = () => {
     const next = new URLSearchParams(searchParams);
-    if (val.trim()) {
-      next.set('q', val);
-    } else {
-      next.delete('q');
-    }
+    next.delete('q');
     setSearchParams(next);
   };
 
@@ -411,10 +406,10 @@ const StampsAndServicesCatalogView: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {isStampsView && <QuotationProcessSection className="mb-6" />}
 
-        {/* Navigation & Search Bar */}
-        <div className="glass-panel flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 p-3.5 sm:p-4 rounded-2xl border border-[#E2E8F0] shadow-xs min-w-0">
+        {/* Navigation & Active Filter Bar */}
+        <div className="glass-panel flex flex-wrap items-center justify-between gap-3 mb-6 p-3.5 sm:p-4 rounded-2xl border border-[#E2E8F0] shadow-xs min-w-0">
           {isStampsView ? (
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
               <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#173B68] text-white border border-[#173B68] shadow-xs whitespace-nowrap">
                 <Stamp className="w-3.5 h-3.5 text-[#F4B942]" />
                 <span>Stamps &amp; Seals</span>
@@ -422,12 +417,25 @@ const StampsAndServicesCatalogView: React.FC = () => {
                   {allStampServices.length}
                 </span>
               </span>
+              {searchQuery && (
+                <span className="inline-flex items-center gap-1.5 text-xs bg-[#F5F7FB] text-[#082B59] px-3 py-1.5 rounded-xl border border-[#DFE6F0] truncate max-w-full">
+                  <span>query: &ldquo;{searchQuery}&rdquo;</span>
+                  <button
+                    type="button"
+                    onClick={clearSearchQuery}
+                    className="font-bold text-[#5B6E8C] hover:text-[#082B59] cursor-pointer"
+                    aria-label="Clear search filter"
+                  >
+                    &times;
+                  </button>
+                </span>
+              )}
             </div>
           ) : (
             <div
               role="group"
               aria-label="Service category filters"
-              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0 w-full md:flex-1 min-w-0"
+              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0 w-full min-w-0"
             >
               <button
                 type="button"
@@ -490,32 +498,6 @@ const StampsAndServicesCatalogView: React.FC = () => {
               </button>
             </div>
           )}
-
-          {/* Search Input */}
-          <div className="relative w-full md:w-72 shrink-0">
-            <input
-              type="text"
-              placeholder={
-                isStampsView
-                  ? 'Search stamps & seals (e.g. round, flash)...'
-                  : 'Search services (e.g. blueprint, spiral, thesis)...'
-              }
-              value={searchQuery}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              aria-label={isStampsView ? 'Search stamps and seals' : 'Search services'}
-              className="w-full pl-9 pr-14 py-2 text-xs bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] text-[#172033] placeholder-[#64748B]"
-            />
-            <Search className="w-4 h-4 text-[#173B68] absolute left-3 top-2.5 pointer-events-none" />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => handleSearchChange('')}
-                className="absolute right-2.5 top-2 text-xs text-[#64748B] hover:text-[#173B68] font-semibold cursor-pointer"
-              >
-                Clear
-              </button>
-            )}
-          </div>
         </div>
 
         {/* Loading State */}
@@ -549,7 +531,7 @@ const StampsAndServicesCatalogView: React.FC = () => {
                 title="No Stamps & Seals Found"
                 description={`No stamps or seals match "${searchQuery}". Try clearing your search.`}
                 actionText="View All Stamps & Seals"
-                onAction={() => handleSearchChange('')}
+                onAction={clearSearchQuery}
               />
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -81,9 +81,9 @@ const OrderProgressStepper: React.FC<{
         return (
           <React.Fragment key={step.id}>
             {index > 0 && (
-              <li aria-hidden="true" className="flex items-center h-7 mx-1.5 sm:mx-2">
+              <li aria-hidden="true" className="flex items-center h-7 mx-1 sm:mx-2">
                 <span
-                  className={`block w-8 sm:w-10 h-[1.5px] transition-colors duration-200 ${
+                  className={`block w-6 sm:w-10 h-[1.5px] transition-colors duration-200 ${
                     lineCompleted ? 'bg-[#004799]' : 'bg-[#CBD5E1]'
                   }`}
                 />
@@ -595,7 +595,7 @@ export const PrintingOrderPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#FCFBF8] pb-16 overflow-x-hidden">
       {/* Main Content Container */}
-      <div className="max-w-[1160px] mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
+      <div className="max-w-[1160px] mx-auto px-3 sm:px-6 pt-5 sm:pt-8">
         {/* Clean Page Header */}
         <header className="mb-6">
           <h1 className="text-2xl sm:text-[32px] font-extrabold tracking-tight text-[#0F172A] leading-tight">
@@ -612,17 +612,17 @@ export const PrintingOrderPage: React.FC = () => {
             {/* LEFT COLUMN: ORDER TYPE + PROGRESS STEPPER + UPLOAD YOUR FILES */}
             <div className="lg:col-span-6 space-y-5 min-w-0">
               {/* ORDER TYPE */}
-              <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_3px_rgba(15,23,42,0.04)] px-5 py-4 sm:px-6 sm:py-5">
+              <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-4 sm:px-6 sm:py-5">
                 <h2 className="text-[15px] font-bold text-[#0F172A] mb-3">
                   Order type
                 </h2>
 
-                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-3">
                   <button
                     type="button"
                     onClick={() => handleSelectOrderType('DOCUMENT_PRINTING')}
                     aria-pressed={orderType === 'DOCUMENT_PRINTING'}
-                    className={`px-4 sm:px-5 py-2.5 rounded-xl border text-[13px] sm:text-sm text-center transition-all cursor-pointer ${
+                    className={`px-3 sm:px-5 py-2.5 rounded-xl border text-[13px] sm:text-sm text-center transition-all cursor-pointer flex items-center justify-center min-h-[42px] ${
                       orderType === 'DOCUMENT_PRINTING'
                         ? 'bg-[#004799] text-white border-[#004799] font-semibold shadow-xs'
                         : 'bg-[#F8FAFC] text-[#0F172A] border-[#CBD5E1] hover:border-[#94A3B8] font-medium'
@@ -635,7 +635,7 @@ export const PrintingOrderPage: React.FC = () => {
                     type="button"
                     onClick={() => handleSelectOrderType('MINI_XEROX_PHOTOS')}
                     aria-pressed={orderType === 'MINI_XEROX_PHOTOS'}
-                    className={`px-4 sm:px-5 py-2.5 rounded-xl border text-[13px] sm:text-sm text-center transition-all cursor-pointer ${
+                    className={`px-3 sm:px-5 py-2.5 rounded-xl border text-[13px] sm:text-sm text-center transition-all cursor-pointer flex items-center justify-center min-h-[42px] ${
                       orderType === 'MINI_XEROX_PHOTOS'
                         ? 'bg-[#004799] text-white border-[#004799] font-semibold shadow-xs'
                         : 'bg-[#F8FAFC] text-[#0F172A] border-[#CBD5E1] hover:border-[#94A3B8] font-medium'
@@ -648,13 +648,34 @@ export const PrintingOrderPage: React.FC = () => {
                     type="button"
                     onClick={() => handleSelectOrderType('MICRO_XEROX')}
                     aria-pressed={orderType === 'MICRO_XEROX'}
-                    className={`px-4 sm:px-5 py-2.5 rounded-xl border text-[13px] sm:text-sm text-center transition-all cursor-pointer ${
+                    className={`col-span-2 sm:col-span-1 sm:w-auto px-4 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-center gap-0.5 ${
                       orderType === 'MICRO_XEROX'
-                        ? 'bg-[#004799] text-white border-[#004799] font-semibold shadow-xs'
-                        : 'bg-[#F8FAFC] text-[#0F172A] border-[#CBD5E1] hover:border-[#94A3B8] font-medium'
+                        ? 'bg-[#004799] text-white border-[#F4B942] ring-2 ring-[#F4B942]/40 shadow-sm'
+                        : 'bg-[#FFFDF5] text-[#0F172A] border-[#F4B942]/80 hover:border-[#D97706] hover:bg-[#FEF9E7] shadow-[0_1px_4px_rgba(244,185,66,0.16)]'
                     }`}
                   >
-                    Micro Xerox
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[13px] sm:text-sm font-semibold">
+                        Micro Xerox
+                      </span>
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#F4B942] text-[#061D40]">
+                        Featured
+                      </span>
+                      <span
+                        className={`text-[11px] font-semibold ${
+                          orderType === 'MICRO_XEROX' ? 'text-[#FDE68A]' : 'text-[#92400E]'
+                        }`}
+                      >
+                        ₹{pricingConfig.microXeroxBwA4} per sheet
+                      </span>
+                    </div>
+                    <span
+                      className={`text-[11px] leading-snug ${
+                        orderType === 'MICRO_XEROX' ? 'text-white/90' : 'text-[#475569]'
+                      }`}
+                    >
+                      Compact copies for study notes and revision material.
+                    </span>
                   </button>
                 </div>
               </section>
@@ -665,7 +686,7 @@ export const PrintingOrderPage: React.FC = () => {
               </div>
 
               {/* UPLOAD YOUR FILES */}
-              <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-5 sm:p-6 space-y-4">
+              <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-4 sm:p-6 space-y-4">
                 <div className="flex items-center gap-2.5">
                   <span className="w-6 h-6 rounded-full bg-[#004799] text-white text-xs font-bold flex items-center justify-center shrink-0">
                     1
@@ -874,7 +895,7 @@ export const PrintingOrderPage: React.FC = () => {
             {/* RIGHT COLUMN: PRINT OPTIONS + ADDITIONAL SERVICES + CORE SERVICES + NEXT CTA */}
             <div className="lg:col-span-6 space-y-5 min-w-0">
               {/* PRINT OPTIONS CARD */}
-              <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-5 sm:p-6 space-y-5">
+              <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-4 sm:p-6 space-y-5">
                 <div className="flex items-center gap-2.5">
                   <span className="w-6 h-6 rounded-full bg-[#004799] text-white text-xs font-bold flex items-center justify-center shrink-0">
                     2
@@ -1203,7 +1224,7 @@ export const PrintingOrderPage: React.FC = () => {
                   <span className="text-[13px] font-semibold text-[#0F172A] block">
                     Binding Option
                   </span>
-                  <div className="grid grid-cols-3 gap-2.5">
+                  <div className="flex flex-wrap sm:grid sm:grid-cols-3 gap-2.5">
                     {(
                       [
                         { id: 'NONE' as PrintingBinding, label: 'No Binding', priceLabel: 'Free' },
@@ -1226,7 +1247,7 @@ export const PrintingOrderPage: React.FC = () => {
                           type="button"
                           onClick={() => setBinding(opt.id)}
                           aria-pressed={active}
-                          className={`px-2 py-2.5 rounded-xl border text-center transition-all cursor-pointer ${
+                          className={`flex-1 min-w-[100px] sm:min-w-0 px-2.5 py-2.5 rounded-xl border text-center transition-all cursor-pointer ${
                             active
                               ? 'bg-[#004799] text-white border-[#004799] shadow-xs'
                               : 'bg-white text-[#0F172A] border-[#CBD5E1] hover:border-[#94A3B8]'
