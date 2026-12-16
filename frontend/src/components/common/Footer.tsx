@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   MapPin,
   Phone,
@@ -8,64 +8,18 @@ import {
   ShieldCheck,
   FileText,
   RotateCcw,
-  X,
 } from 'lucide-react';
 import { SHOP_CONTACT, buildWhatsAppUrl } from '../../data/assistedServices';
 import { BUSINESS_TAGLINE } from '../../data/businessInfo';
 import { BrandLogo } from './BrandLogo';
+import { LegalPolicyModal, type LegalDocKey } from './LegalPolicyModal';
 
 const GOOGLE_MAPS_URL = 'https://share.google/pXV6b5kSFfxvo5ix6';
 const SHOP_ADDRESS =
   'Kandlakoya Road, Medchal, Kandlakoya, Hyderabad, Telangana – 501401, India';
 
-type LegalDocKey = 'privacy' | 'terms' | 'refund';
-
-const LEGAL_DOCS: Record<
-  LegalDocKey,
-  { title: string; updated: string; paragraphs: string[] }
-> = {
-  privacy: {
-    title: 'Privacy Policy',
-    updated: 'Effective 2026',
-    paragraphs: [
-      'Maa Tarini Stationery & Book House respects your privacy. We collect only the contact details, delivery address, and order information necessary to process your stationery orders, printing & binding requests, and assisted online services.',
-      'Uploaded printing documents are stored in private server storage solely for fulfilling your print job and are not shared with third parties.',
-      `For any privacy questions or data removal requests, please call us at ${SHOP_CONTACT.phoneDisplay} or visit our store in Medchal.`,
-    ],
-  },
-  terms: {
-    title: 'Terms & Conditions',
-    updated: 'Effective 2026',
-    paragraphs: [
-      'All stationery prices, printing rates, and service fees are displayed transparently in Indian Rupees (INR). Product availability is subject to live store stock.',
-      'For printing, binding, and custom stamp orders, customers are responsible for verifying document formatting, page counts, and spelling before final confirmation.',
-      'Assisted online services (Passport, PAN, EPFO, and portal filings) are provided as guidance and filing support; official processing timelines depend on the respective government portals.',
-    ],
-  },
-  refund: {
-    title: 'Refund & Cancellation Policy',
-    updated: 'Effective 2026',
-    paragraphs: [
-      'Stationery items purchased in-store or online may be exchanged or refunded within 7 days if unused, unopened, and accompanied by the original bill.',
-      'Custom printing, binding, lamination, and custom rubber stamp orders cannot be cancelled or refunded once production has started, except in cases of store-side print defects.',
-      `To request a cancellation or report an issue with your order, please contact us at ${SHOP_CONTACT.phoneDisplay} during store hours (${SHOP_CONTACT.openingHours}).`,
-    ],
-  },
-};
-
 export const Footer: React.FC = () => {
   const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocKey | null>(null);
-
-  useEffect(() => {
-    if (!activeLegalDoc) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setActiveLegalDoc(null);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeLegalDoc]);
-
-  const activeDoc = activeLegalDoc ? LEGAL_DOCS[activeLegalDoc] : null;
 
   return (
     <footer className="bg-[#061D40] text-slate-300 pt-10 sm:pt-12 pb-8 border-t border-[#F4B942]/30">
@@ -221,47 +175,10 @@ export const Footer: React.FC = () => {
       </div>
 
       {/* Legal Policy Modal */}
-      {activeDoc && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="footer-legal-title"
-          onClick={() => setActiveLegalDoc(null)}
-        >
-          <div
-            className="bg-white text-[#142B4D] rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-[#DFE6F0] space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4 pb-3 border-b border-[#DFE6F0]">
-              <div>
-                <h3
-                  id="footer-legal-title"
-                  className="text-lg font-serif font-bold text-[#082B59]"
-                >
-                  {activeDoc.title}
-                </h3>
-                <p className="text-[11px] text-[#5B6E8C] mt-0.5">
-                  Maa Tarini Stationery &amp; Book House &bull; {activeDoc.updated}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveLegalDoc(null)}
-                aria-label="Close legal dialog"
-                className="p-1.5 rounded-lg text-[#5B6E8C] hover:text-[#082B59] hover:bg-[#F5F7FB] transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="space-y-3 text-xs sm:text-sm text-[#334155] leading-relaxed">
-              {activeDoc.paragraphs.map((p, idx) => (
-                <p key={idx}>{p}</p>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      <LegalPolicyModal
+        docKey={activeLegalDoc}
+        onClose={() => setActiveLegalDoc(null)}
+      />
     </footer>
   );
 };

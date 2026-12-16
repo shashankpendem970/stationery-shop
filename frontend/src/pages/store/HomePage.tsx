@@ -629,19 +629,13 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="shrink-0">
             <Link
               to="/printing-binding"
-              className="bg-white hover:bg-[#F5F7FB] text-[#082B59] text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2"
+              className="bg-white hover:bg-[#F5F7FB] text-[#082B59] text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors inline-flex items-center gap-2 shadow-xs"
             >
               <Printer className="w-4 h-4" />
               <span>Printing &amp; Binding</span>
-            </Link>
-            <Link
-              to="/admin/billing"
-              className="bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl border border-white/20 transition-colors"
-            >
-              Staff Counter POS
             </Link>
           </div>
         </div>
