@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { SHOP_CONTACT } from '../../data/assistedServices';
+import { BUSINESS_TAGLINE } from '../../data/businessInfo';
 
 const ABOUT_SERVICES = [
   {
@@ -70,7 +71,7 @@ export const AboutPage: React.FC = () => {
           <BrandLogo heightClassName="h-28 sm:h-36" tone="dark" />
           <div className="space-y-3 text-center md:text-left">
             <span className="inline-block text-[11px] font-semibold uppercase tracking-widest text-[#F4B942]">
-              Serving Medchal Since 2020
+              {BUSINESS_TAGLINE}
             </span>
             <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white leading-tight">
               Maa Tarini Stationery &amp; Book House

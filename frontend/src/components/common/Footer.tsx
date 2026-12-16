@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { SHOP_CONTACT, buildWhatsAppUrl } from '../../data/assistedServices';
+import { BUSINESS_TAGLINE } from '../../data/businessInfo';
 import { BrandLogo } from './BrandLogo';
 
 const GOOGLE_MAPS_URL = 'https://share.google/pXV6b5kSFfxvo5ix6';
@@ -90,7 +91,7 @@ export const Footer: React.FC = () => {
             </div>
 
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F4B942]/10 border border-[#F4B942]/30 text-[#F4B942] text-xs font-semibold tracking-wide">
-              <span>Serving Medchal since 2019</span>
+              <span>{BUSINESS_TAGLINE}</span>
             </div>
 
             <div className="pt-1 text-xs sm:text-[13px] space-y-3 text-slate-300">

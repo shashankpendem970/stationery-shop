@@ -8,7 +8,6 @@ import {
   Stamp,
   BookMarked,
   Send,
-  Search,
   MapPin,
   ExternalLink,
 } from 'lucide-react';
@@ -32,6 +31,7 @@ import {
   getCategoryGroupCount,
   buildDynamicCategoryCards,
 } from '../../data/storefrontNavigation';
+import { BUSINESS_TAGLINE } from '../../data/businessInfo';
 
 interface ServiceSectionConfig {
   id: string;
@@ -391,9 +391,9 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Glass Filter & Search Controls Bar */}
+        {/* Glass Filter Controls Bar */}
         <div className="glass-panel p-3.5 sm:p-4 mb-5 space-y-3">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <SlidersHorizontal className="w-4 h-4 text-[#082B59] shrink-0" />
               <span className="text-xs font-semibold uppercase text-[#082B59]">
@@ -413,57 +413,21 @@ export const HomePage: React.FC = () => {
               )}
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
-              <div className="relative group">
-                <Search className="w-3.5 h-3.5 text-[#5B6E8C] group-focus-within:text-[#082B59] transition-colors absolute left-3 top-2.5 pointer-events-none z-10" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    const next = new URLSearchParams(searchParams);
-                    if (e.target.value) {
-                      next.set('q', e.target.value);
-                    } else {
-                      next.delete('q');
-                    }
-                    setSearchParams(next);
-                  }}
-                  placeholder="Filter products by name..."
-                  aria-label="Filter products by name"
-                  className="w-full sm:w-52 pl-8 pr-7 py-1.5 text-xs glass-search rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0D4380] focus:bg-white text-[#142B4D] placeholder-[#5B6E8C]"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = new URLSearchParams(searchParams);
-                      next.delete('q');
-                      setSearchParams(next);
-                    }}
-                    className="absolute right-2 top-1.5 text-xs text-[#5B6E8C] hover:text-[#082B59] font-bold cursor-pointer"
-                    aria-label="Clear product filter"
-                  >
-                    &times;
-                  </button>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 justify-between sm:justify-end">
-                <label htmlFor="sort-select" className="text-xs text-[#5B6E8C] shrink-0">
-                  Sort by:
-                </label>
-                <select
-                  id="sort-select"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                  className="text-xs bg-white border border-[#DFE6F0] rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#0D4380] text-[#142B4D] font-medium cursor-pointer flex-1 sm:flex-none"
-                >
-                  <option value="featured">Featured First</option>
-                  <option value="price-low">Price: Low to High (₹)</option>
-                  <option value="price-high">Price: High to Low (₹)</option>
-                  <option value="rating">Top Customer Rating</option>
-                </select>
-              </div>
+            <div className="flex items-center gap-2 justify-between sm:justify-end shrink-0">
+              <label htmlFor="sort-select" className="text-xs text-[#5B6E8C] shrink-0">
+                Sort by:
+              </label>
+              <select
+                id="sort-select"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                className="text-xs bg-white border border-[#DFE6F0] rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#0D4380] text-[#142B4D] font-medium cursor-pointer flex-1 sm:flex-none"
+              >
+                <option value="featured">Featured First</option>
+                <option value="price-low">Price: Low to High (₹)</option>
+                <option value="price-high">Price: High to Low (₹)</option>
+                <option value="rating">Top Customer Rating</option>
+              </select>
             </div>
           </div>
 
@@ -641,7 +605,7 @@ export const HomePage: React.FC = () => {
         <div className="bg-gradient-to-br from-[#061D40] via-[#082B59] to-[#0D4380] text-white rounded-2xl p-5 sm:p-8 border border-white/15 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
           <div className="space-y-2 max-w-xl">
             <span className="text-xs font-mono uppercase text-[#F4B942] font-semibold tracking-wider">
-              Serving Medchal since 2020
+              {BUSINESS_TAGLINE}
             </span>
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-white">
               Visit Maa Tarini Stationery &amp; Book House in Medchal
