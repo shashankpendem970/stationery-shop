@@ -15,7 +15,7 @@ import {
   RefreshCw,
   Save,
   Search,
-  Settings,
+  SlidersHorizontal,
   X,
   XCircle,
 } from 'lucide-react';
@@ -381,64 +381,83 @@ export const AdminPrintingOrdersPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#082B59] text-[#F4B942]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs">
+        <div className="min-w-0">
+          <div className="flex items-center">
+            <span className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-[#082B59] text-[#F4B942]">
               Digital Print Queue
             </span>
-            <span className="text-xs text-slate-400">PostgreSQL + Private File Vault</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight mt-2">
             Printing Orders Management
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Review customer documents, verify pricing, track print production, confirm payments, and complete counter pickups.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-semibold">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+          <nav
+            aria-label="Printing orders navigation"
+            className="flex flex-wrap sm:flex-nowrap items-center gap-2 flex-1 sm:flex-initial min-w-0"
+          >
             <button
               type="button"
               onClick={() => setActiveTab('orders')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              aria-current={activeTab === 'orders' ? 'page' : undefined}
+              className={`flex-1 sm:flex-initial h-10 inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                 activeTab === 'orders'
-                  ? 'bg-white text-[#082B59] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#082B59] text-white border-[#082B59] shadow-xs'
+                  : 'bg-slate-50 text-[#082B59] border-slate-200 hover:bg-slate-100'
               }`}
             >
-              <Printer className="w-3.5 h-3.5" />
+              <Printer
+                className={`w-4 h-4 shrink-0 ${
+                  activeTab === 'orders' ? 'text-white' : 'text-[#082B59]'
+                }`}
+              />
               <span>Printing Orders</span>
               {kpiSummary.pending > 0 && (
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500 text-white font-bold">
+                <span
+                  className={`text-[11px] leading-none px-1.5 py-0.5 rounded-full font-bold ${
+                    activeTab === 'orders'
+                      ? 'bg-[#F4B942] text-[#082B59]'
+                      : 'bg-[#082B59] text-white'
+                  }`}
+                >
                   {kpiSummary.pending}
                 </span>
               )}
             </button>
+
             <button
               type="button"
               onClick={() => setActiveTab('pricing')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              aria-current={activeTab === 'pricing' ? 'page' : undefined}
+              className={`flex-1 sm:flex-initial h-10 inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                 activeTab === 'pricing'
-                  ? 'bg-white text-[#082B59] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#082B59] text-white border-[#082B59] shadow-xs'
+                  : 'bg-slate-50 text-[#082B59] border-slate-200 hover:bg-slate-100'
               }`}
             >
-              <Settings className="w-3.5 h-3.5" />
+              <SlidersHorizontal
+                className={`w-4 h-4 shrink-0 ${
+                  activeTab === 'pricing' ? 'text-white' : 'text-[#082B59]'
+                }`}
+              />
               <span>Rate Configuration</span>
             </button>
-          </div>
+          </nav>
 
-          <Button
-            variant="outline"
-            size="sm"
+          <button
+            type="button"
             onClick={() => (activeTab === 'orders' ? void loadOrders() : void loadPricing())}
-            className="flex items-center gap-1 text-slate-600"
+            className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-[#082B59] hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
             title="Refresh"
+            aria-label="Refresh"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-          </Button>
+            <RefreshCw className="w-4 h-4" />
+          </button>
         </div>
       </div>
 

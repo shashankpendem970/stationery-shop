@@ -577,11 +577,11 @@ export const MOCK_ORDERS: Order[] = [
     shippingAddress: {
       fullName: 'Rahul Sharma',
       phone: '+91 98450 12345',
-      street: '#42, 3rd Cross, Indiranagar',
-      landmark: 'Near BDA Complex',
-      city: 'Bengaluru',
-      state: 'Karnataka',
-      pincode: '560038'
+      street: 'Plot 14, Kandlakoya Road',
+      landmark: 'Near Medchal Checkpost',
+      city: 'Hyderabad',
+      state: 'Telangana',
+      pincode: '501401'
     },
     items: [
       {
@@ -621,11 +621,11 @@ export const MOCK_ORDERS: Order[] = [
     shippingAddress: {
       fullName: 'Priya Venkatesh',
       phone: '+91 97401 56789',
-      street: 'Flat 402, Shanti Nilaya, Jayanagar 4th Block',
-      landmark: 'Opposite Cool Joint',
-      city: 'Bengaluru',
-      state: 'Karnataka',
-      pincode: '560011'
+      street: 'Flat 402, Shanti Nilaya, Kompally',
+      landmark: 'Opposite Cineplanet',
+      city: 'Hyderabad',
+      state: 'Telangana',
+      pincode: '500014'
     },
     items: [
       {
@@ -665,10 +665,10 @@ export const MOCK_ORDERS: Order[] = [
     shippingAddress: {
       fullName: 'Apex Law Associates',
       phone: '+91 98860 99881',
-      street: 'Unit 204, Embassy Chambers, MG Road',
-      city: 'Bengaluru',
-      state: 'Karnataka',
-      pincode: '560001'
+      street: 'Unit 204, Medchal Business Chambers, NH-44',
+      city: 'Hyderabad',
+      state: 'Telangana',
+      pincode: '501401'
     },
     items: [
       {
@@ -791,9 +791,9 @@ export const MOCK_SUPPLIERS: Supplier[] = [
     contactPerson: 'Mukesh Verma (Territory Mgr)',
     email: 'mverma.dist@itc.in',
     phone: '+91 98200 45678',
-    gstin: '29AAACI1681G1ZM',
-    city: 'Bengaluru',
-    state: 'Karnataka',
+    gstin: '36AAACI1681G1ZM',
+    city: 'Hyderabad',
+    state: 'Telangana',
     categoriesSupplied: ['notebooks'],
     paymentTerms: 'Net 30 Days',
     activeOrdersCount: 2,
@@ -817,11 +817,11 @@ export const MOCK_SUPPLIERS: Supplier[] = [
     id: 'sup-3',
     name: 'Faber-Castell India Regional Depot',
     contactPerson: 'Anjali Rao',
-    email: 'bangalore.depot@faber-castell.co.in',
-    phone: '+91 80 2345 6789',
-    gstin: '27AAACF0854P1Z4',
-    city: 'Bengaluru',
-    state: 'Karnataka',
+    email: 'hyderabad.depot@faber-castell.co.in',
+    phone: '+91 40 2345 6789',
+    gstin: '36AAACF0854P1Z4',
+    city: 'Hyderabad',
+    state: 'Telangana',
     categoriesSupplied: ['pencils', 'art-supplies', 'school-supplies'],
     paymentTerms: 'Immediate / Advance for Tin Sets',
     activeOrdersCount: 3,
@@ -847,9 +847,9 @@ export const MOCK_SUPPLIERS: Supplier[] = [
     contactPerson: 'Harish Babu',
     email: 'harish@kangarosouth.in',
     phone: '+91 94480 11223',
-    gstin: '29AABCK3940H1Z2',
-    city: 'Bengaluru',
-    state: 'Karnataka',
+    gstin: '36AABCK3940H1Z2',
+    city: 'Hyderabad',
+    state: 'Telangana',
     categoriesSupplied: ['office-supplies', 'accessories'],
     paymentTerms: 'Net 30 Days',
     activeOrdersCount: 1,

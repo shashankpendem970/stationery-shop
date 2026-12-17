@@ -10,7 +10,6 @@ import {
   Receipt, 
   BarChart3, 
   ArrowLeft,
-  ShieldCheck,
   X
 } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
@@ -58,7 +57,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 max-w-[85vw] bg-[#0F294A] text-slate-200 flex flex-col border-r border-[#1E3A63] transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed top-0 left-0 z-50 h-screen w-64 max-w-[85vw] bg-[#102B4C] text-[#C3D0DF] flex flex-col border-r border-[#1E3A63] transition-transform duration-200 lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -90,17 +89,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
           </button>
         </div>
 
-        {/* Environment Notice in Sidebar */}
-        <div className="mx-4 my-3 p-2.5 rounded-lg bg-emerald-950/60 border border-emerald-800/50 flex items-start gap-2">
-          <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-          <div className="text-[11px] text-slate-300 leading-tight">
-            <span className="font-semibold text-white">Live PostgreSQL ERP</span>
-            <p className="text-emerald-400 mt-0.5">86 Products &bull; 30 Services &bull; Active DB</p>
-          </div>
-        </div>
-
         {/* Navigation Links */}
-        <nav aria-label="Admin navigation" className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
+        <nav aria-label="Admin navigation" className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -110,21 +100,41 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
                 end={item.end}
                 onClick={onClose}
                 className={({ isActive }) =>
-                  `flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
+                  `relative flex items-center justify-between pl-4 pr-3.5 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-colors duration-150 ${
                     isActive
-                      ? 'bg-[#2563EB] text-white shadow-sm font-semibold'
-                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                      ? 'bg-[#193F67] text-white shadow-xs font-semibold'
+                      : 'text-[#C3D0DF] hover:bg-[#183858] hover:text-white'
                   }`
                 }
               >
-                <div className="flex items-center gap-3">
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span>{item.label}</span>
-                </div>
-                {item.badge && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-[#DBEAFE] border border-white/15">
-                    {item.badge}
-                  </span>
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-1.5 top-2 bottom-2 w-[3px] rounded-full bg-[#D9AD55]"
+                      />
+                    )}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Icon
+                        className={`w-4 h-4 shrink-0 transition-colors duration-150 ${
+                          isActive ? 'text-white' : 'text-[#C3D0DF]'
+                        }`}
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </div>
+                    {item.badge && (
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 transition-colors duration-150 ${
+                          isActive
+                            ? 'bg-white/15 text-white border-[#D9AD55]/50'
+                            : 'bg-white/10 text-[#C3D0DF] border-white/15'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </>
                 )}
               </NavLink>
             );

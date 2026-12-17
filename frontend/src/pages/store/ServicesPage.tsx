@@ -365,7 +365,7 @@ const StampsAndServicesCatalogView: React.FC = () => {
             <span>
               {isStampsView
                 ? 'Maa Tarini Custom Stamp Fabrication'
-                : 'Maa Tarini Xerox & Commercial Workshop'}
+                : 'Maa Tarini Printing & Commercial Workshop'}
             </span>
           </div>
 

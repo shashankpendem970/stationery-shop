@@ -12,6 +12,8 @@ import {
   Download,
   CheckCircle2,
   Clock,
+  Layers,
+  ClipboardList,
 } from 'lucide-react';
 import type {
   Service,
@@ -282,74 +284,106 @@ export const AdminServicesPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs">
+        <div className="min-w-0">
+          <div className="flex items-center">
+            <span className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-[#102B4C] text-[#D9AD55]">
               Commercial Services
             </span>
-            <span className="text-xs text-slate-400">PostgreSQL Backed</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight mt-2">
             Service Management Console
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Manage custom rubber stamps &amp; seals catalog, plus incoming customer quotation requests.
           </p>
         </div>
 
-        {/* Tab Switcher & Actions */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-semibold">
+        {/* Navigation Tabs & Primary Actions */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+          <nav
+            aria-label="Services management navigation"
+            className="flex flex-wrap sm:flex-nowrap items-center gap-2 flex-1 sm:flex-initial min-w-0"
+          >
             <button
               type="button"
               onClick={() => setActiveTab('catalog')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
+              aria-current={activeTab === 'catalog' ? 'page' : undefined}
+              className={`flex-1 sm:flex-initial h-10 inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                 activeTab === 'catalog'
-                  ? 'bg-white text-indigo-700 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#193F67] text-white border-[#193F67] shadow-xs'
+                  : 'bg-slate-50 text-[#102B4C] border-slate-200 hover:bg-slate-100'
               }`}
             >
-              Services Catalog ({services.length})
+              <Layers
+                className={`w-4 h-4 shrink-0 ${
+                  activeTab === 'catalog' ? 'text-white' : 'text-[#102B4C]'
+                }`}
+              />
+              <span>Services Catalog</span>
+              <span
+                className={`text-[11px] leading-none px-1.5 py-0.5 rounded-full font-bold ${
+                  activeTab === 'catalog'
+                    ? 'bg-[#D9AD55] text-[#102B4C]'
+                    : 'bg-[#102B4C] text-white'
+                }`}
+              >
+                {services.length}
+              </span>
             </button>
+
             <button
               type="button"
               onClick={() => setActiveTab('enquiries')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+              aria-current={activeTab === 'enquiries' ? 'page' : undefined}
+              className={`flex-1 sm:flex-initial h-10 inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                 activeTab === 'enquiries'
-                  ? 'bg-white text-indigo-700 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#193F67] text-white border-[#193F67] shadow-xs'
+                  : 'bg-slate-50 text-[#102B4C] border-slate-200 hover:bg-slate-100'
               }`}
             >
+              <ClipboardList
+                className={`w-4 h-4 shrink-0 ${
+                  activeTab === 'enquiries' ? 'text-white' : 'text-[#102B4C]'
+                }`}
+              />
               <span>Quotation Enquiries</span>
               {enquiries.length > 0 && (
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500 text-white font-bold">
+                <span
+                  className={`text-[11px] leading-none px-1.5 py-0.5 rounded-full font-bold ${
+                    activeTab === 'enquiries'
+                      ? 'bg-[#D9AD55] text-[#102B4C]'
+                      : 'bg-[#102B4C] text-white'
+                  }`}
+                >
                   {enquiries.length}
                 </span>
               )}
             </button>
-          </div>
+          </nav>
 
-          {activeTab === 'catalog' && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={openAddServiceModal}
-              className="flex items-center gap-1.5 whitespace-nowrap"
+          <div className="flex items-center gap-2 shrink-0">
+            {activeTab === 'catalog' && (
+              <button
+                type="button"
+                onClick={openAddServiceModal}
+                className="h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-[#102B4C] hover:bg-[#193F67] active:bg-[#0B1F3A] text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>Add Service</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={activeTab === 'catalog' ? loadServices : loadEnquiries}
+              className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-[#102B4C] hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
+              title="Refresh"
+              aria-label="Refresh"
             >
-              <Plus className="w-4 h-4" /> Add Service
-            </Button>
-          )}
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={activeTab === 'catalog' ? loadServices : loadEnquiries}
-            className="flex items-center gap-1 text-slate-600"
-            title="Refresh"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-          </Button>
+              <RefreshCw className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
 

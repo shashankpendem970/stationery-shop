@@ -67,22 +67,20 @@ export const AdminLayout: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-100 flex flex-col font-sans lg:pl-64">
+      {/* Admin Sidebar Navigation (fixed 100vh on desktop, slide-over drawer on mobile/tablet) */}
+      <AdminSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+
       {/* Top prototype disclaimer */}
       <MockBanner />
 
-      <div className="flex-1 flex overflow-hidden">
-        {/* Admin Sidebar Navigation */}
-        <AdminSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-
-        {/* Main Content Area */}
-        <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-          <AdminHeader onToggleSidebar={() => setSidebarOpen((prev) => !prev)} />
-          
-          <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-            <Outlet />
-          </main>
-        </div>
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <AdminHeader onToggleSidebar={() => setSidebarOpen((prev) => !prev)} />
+        
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+          <Outlet />
+        </main>
       </div>
     </div>
   );

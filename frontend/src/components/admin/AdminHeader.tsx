@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../common/Button';
 import { BrandLogo } from '../common/BrandLogo';
+import { STORE_INFO } from '../../data/businessInfo';
 
 interface AdminHeaderProps {
   onToggleSidebar: () => void;
@@ -38,7 +39,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
               <span className="hidden sm:inline">Store Management Console</span>
             </h1>
             <p className="text-xs text-slate-400 hidden sm:block truncate">
-              Maa Tarini Xerox &amp; Stationery &bull; Indiranagar, Bengaluru Branch #1
+              {STORE_INFO.adminHeaderSubtitle}
             </p>
           </div>
         </div>

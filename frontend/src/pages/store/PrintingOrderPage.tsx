@@ -648,30 +648,43 @@ export const PrintingOrderPage: React.FC = () => {
                     type="button"
                     onClick={() => handleSelectOrderType('MICRO_XEROX')}
                     aria-pressed={orderType === 'MICRO_XEROX'}
-                    className={`col-span-2 sm:col-span-1 sm:w-auto px-4 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-center gap-0.5 ${
+                    className={`col-span-2 sm:col-span-1 sm:w-auto px-3.5 sm:px-4 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-center gap-1 ${
                       orderType === 'MICRO_XEROX'
-                        ? 'bg-[#004799] text-white border-[#F4B942] ring-2 ring-[#F4B942]/40 shadow-sm'
-                        : 'bg-[#FFFDF5] text-[#0F172A] border-[#F4B942]/80 hover:border-[#D97706] hover:bg-[#FEF9E7] shadow-[0_1px_4px_rgba(244,185,66,0.16)]'
+                        ? 'bg-[#004799] text-white border-[#004799] ring-2 ring-[#004799]/20 shadow-xs'
+                        : 'bg-[#F0F6FF] text-[#0F172A] border-[#93C5FD] hover:border-[#004799] hover:bg-[#E6F0FF]'
                     }`}
                   >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[13px] sm:text-sm font-semibold">
-                        Micro Xerox
-                      </span>
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#F4B942] text-[#061D40]">
-                        Featured
-                      </span>
+                    <div className="flex items-center justify-between gap-2.5 w-full">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Copy
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            orderType === 'MICRO_XEROX' ? 'text-white' : 'text-[#004799]'
+                          }`}
+                        />
+                        <span className="text-[13px] sm:text-sm font-semibold whitespace-nowrap">
+                          Micro Xerox
+                        </span>
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap ${
+                            orderType === 'MICRO_XEROX'
+                              ? 'bg-white/20 text-white'
+                              : 'bg-[#DBEAFE] text-[#1E40AF]'
+                          }`}
+                        >
+                          Popular
+                        </span>
+                      </div>
                       <span
-                        className={`text-[11px] font-semibold ${
-                          orderType === 'MICRO_XEROX' ? 'text-[#FDE68A]' : 'text-[#92400E]'
+                        className={`text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 ${
+                          orderType === 'MICRO_XEROX' ? 'text-white/95' : 'text-[#004799]'
                         }`}
                       >
-                        ₹{pricingConfig.microXeroxBwA4} per sheet
+                        ₹{pricingConfig.microXeroxBwA4} / sheet
                       </span>
                     </div>
                     <span
                       className={`text-[11px] leading-snug ${
-                        orderType === 'MICRO_XEROX' ? 'text-white/90' : 'text-[#475569]'
+                        orderType === 'MICRO_XEROX' ? 'text-white/85' : 'text-[#475569]'
                       }`}
                     >
                       Compact copies for study notes and revision material.

@@ -11,6 +11,8 @@ import {
   X
 } from 'lucide-react';
 import { MOCK_PRODUCTS, MOCK_INVOICES } from '../../data/mockData';
+import { STORE_INFO } from '../../data/businessInfo';
+import { SHOP_CONTACT } from '../../data/assistedServices';
 import type { Product, Invoice } from '../../types';
 import { useToast } from '../../context/ToastContext';
 import { Button } from '../../components/common/Button';
@@ -429,9 +431,9 @@ export const AdminBillingPage: React.FC = () => {
             {/* Printable Receipt Layout */}
             <div className="text-xs text-slate-700 space-y-3 border border-slate-200 p-4 rounded-xl bg-slate-50/50">
               <div className="text-center pb-2 border-b border-slate-200">
-                <h2 className="font-serif text-lg font-bold text-slate-900">MAA TARINI STATIONERY &amp; BOOKS</h2>
-                <p className="text-[11px] text-slate-500">#42, 100 Feet Road, Indiranagar, Bengaluru - 560038</p>
-                <p className="text-[11px] text-slate-500 font-mono">GSTIN: 29AAACL9988K1Z5 &bull; Phone: 080-25218899</p>
+                <h2 className="font-serif text-lg font-bold text-slate-900">{STORE_INFO.name.toUpperCase()}</h2>
+                <p className="text-[11px] text-slate-500">{STORE_INFO.address}</p>
+                <p className="text-[11px] text-slate-500 font-mono">GSTIN: {STORE_INFO.gstin} &bull; Phone: {SHOP_CONTACT.phoneDisplay}</p>
               </div>
 
               <div className="flex justify-between text-[11px] text-slate-600">

@@ -6,6 +6,7 @@ import {
   PieChart
 } from 'lucide-react';
 import { MOCK_REPORTS } from '../../data/mockData';
+import { STORE_INFO } from '../../data/businessInfo';
 import { useToast } from '../../context/ToastContext';
 import { Button } from '../../components/common/Button';
 
@@ -144,12 +145,12 @@ export const AdminReportsPage: React.FC = () => {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-sm font-bold text-slate-800">
-              Karnataka GST Liability Breakdown (GSTR-1 Summary Preview)
+              {STORE_INFO.state} GST Liability Breakdown (GSTR-1 Summary Preview)
             </h2>
             <p className="text-xs text-slate-400">Intra-state sales subject to CGST (50%) and SGST (50%)</p>
           </div>
           <span className="text-xs font-mono bg-slate-100 text-slate-700 px-2.5 py-1 rounded">
-            GSTIN: 29AAACL9988K1Z5
+            GSTIN: {STORE_INFO.gstin}
           </span>
         </div>
 

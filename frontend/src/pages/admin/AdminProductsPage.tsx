@@ -433,78 +433,100 @@ export const AdminProductsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+      {/* Page Header & Navigation */}
+      <div className="space-y-3">
+        {/* First Row: Heading & Primary Actions */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h1 className="text-xl sm:text-2xl font-bold text-[#082B59] tracking-tight">
             Products &amp; Categories Catalog
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Manage stationery SKUs, selling prices in INR, GST slabs, images, and PostgreSQL categories.
-          </p>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading || categoriesLoading ? 'animate-spin' : ''}`} />}
+              onClick={() => {
+                loadProducts();
+                loadCategories();
+              }}
+            >
+              Refresh
+            </Button>
+
+            {activeTab === 'products' ? (
+              <Button
+                variant="primary"
+                size="sm"
+                leftIcon={<Plus className="w-4 h-4" />}
+                onClick={openAddModal}
+              >
+                Add New Product
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                size="sm"
+                leftIcon={<Plus className="w-4 h-4" />}
+                onClick={openAddCategoryModal}
+              >
+                Add New Category
+              </Button>
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading || categoriesLoading ? 'animate-spin' : ''}`} />}
-            onClick={() => {
-              loadProducts();
-              loadCategories();
-            }}
+        {/* Second Row: Bottom-Border Section Tabs */}
+        <nav
+          aria-label="Catalog sections"
+          className="flex flex-wrap items-center gap-1 sm:gap-4 border-b border-slate-200"
+        >
+          <button
+            type="button"
+            onClick={() => setActiveTab('products')}
+            aria-current={activeTab === 'products' ? 'page' : undefined}
+            className={`inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 -mb-px text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+              activeTab === 'products'
+                ? 'border-[#082B59] text-[#082B59]'
+                : 'border-transparent text-slate-500 hover:text-[#082B59] hover:border-slate-300'
+            }`}
           >
-            Refresh
-          </Button>
-
-          {activeTab === 'products' ? (
-            <Button
-              variant="primary"
-              size="sm"
-              leftIcon={<Plus className="w-4 h-4" />}
-              onClick={openAddModal}
+            <Package className="w-4 h-4 shrink-0" />
+            <span>Products</span>
+            <span
+              className={`text-[11px] font-bold px-2 py-0.5 rounded-full leading-none ${
+                activeTab === 'products'
+                  ? 'bg-[#082B59] text-[#F4B942]'
+                  : 'bg-slate-100 text-slate-500'
+              }`}
             >
-              Add New Product
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              size="sm"
-              leftIcon={<Plus className="w-4 h-4" />}
-              onClick={openAddCategoryModal}
-            >
-              Add New Category
-            </Button>
-          )}
-        </div>
-      </div>
+              {totalProducts}
+            </span>
+          </button>
 
-      {/* Section Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200">
-        <button
-          type="button"
-          onClick={() => setActiveTab('products')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
-            activeTab === 'products'
-              ? 'border-indigo-600 text-indigo-700'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Package className="w-4 h-4" />
-          Products ({totalProducts})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('categories')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
-            activeTab === 'categories'
-              ? 'border-indigo-600 text-indigo-700'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <FolderKanban className="w-4 h-4" />
-          Categories ({categories.length})
-        </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('categories')}
+            aria-current={activeTab === 'categories' ? 'page' : undefined}
+            className={`inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 -mb-px text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+              activeTab === 'categories'
+                ? 'border-[#082B59] text-[#082B59]'
+                : 'border-transparent text-slate-500 hover:text-[#082B59] hover:border-slate-300'
+            }`}
+          >
+            <FolderKanban className="w-4 h-4 shrink-0" />
+            <span>Categories</span>
+            <span
+              className={`text-[11px] font-bold px-2 py-0.5 rounded-full leading-none ${
+                activeTab === 'categories'
+                  ? 'bg-[#082B59] text-[#F4B942]'
+                  : 'bg-slate-100 text-slate-500'
+              }`}
+            >
+              {categories.length}
+            </span>
+          </button>
+        </nav>
       </div>
 
       {activeTab === 'products' ? (

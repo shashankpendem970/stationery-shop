@@ -165,29 +165,23 @@ export const AdminInventoryPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Inventory &amp; Stock Control
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Monitor real-time shelf stock, warehouse reorder levels, and atomic PostgreSQL StockMovement audits.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h1 className="text-xl sm:text-2xl font-bold text-[#102B4C] tracking-tight">
+          Inventory &amp; Stock Control
+        </h1>
 
         <Button
           variant="outline"
           size="sm"
           leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />}
           onClick={loadInventory}
+          className="self-start sm:self-auto shrink-0"
         >
           Refresh Stock
         </Button>
       </div>
-
 
       {/* Valuation Metrics Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
