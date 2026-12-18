@@ -13,6 +13,22 @@ const PUBLIC_AUTH_PATHS = new Set([
   '/auth/verify-otp',
   '/api/v1/auth/complete-registration',
   '/auth/complete-registration',
+  '/api/v1/auth/admin/request-otp',
+  '/auth/admin/request-otp',
+  '/api/v1/auth/admin/verify-otp',
+  '/auth/admin/verify-otp',
+  '/api/v1/auth/admin/forgot-password/request-otp',
+  '/auth/admin/forgot-password/request-otp',
+  '/api/v1/auth/admin/forgot-password/verify-otp',
+  '/auth/admin/forgot-password/verify-otp',
+  '/api/v1/auth/admin/forgot-password/reset',
+  '/auth/admin/forgot-password/reset',
+  '/api/v1/auth/forgot-password/request-otp',
+  '/auth/forgot-password/request-otp',
+  '/api/v1/auth/forgot-password/verify-otp',
+  '/auth/forgot-password/verify-otp',
+  '/api/v1/auth/forgot-password/reset',
+  '/auth/forgot-password/reset',
 ]);
 
 export function csrfProtection(req: Request, res: Response, next: NextFunction) {

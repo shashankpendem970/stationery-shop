@@ -3,11 +3,14 @@ dotenv.config();
 
 import { prisma } from '../lib/prisma';
 import { hashPassword } from '../lib/password';
+import { normalizePhone } from '../lib/otp';
 
 async function bootstrapAdmin() {
   const email = process.env.ADMIN_EMAIL || 'admin@lekhanistationery.in';
   const password = process.env.ADMIN_PASSWORD;
   const name = process.env.ADMIN_NAME || 'Store Administrator';
+  const rawPhone = process.env.ADMIN_PHONE?.trim();
+  const phone = rawPhone ? normalizePhone(rawPhone) : undefined;
 
   if (!password) {
     console.error('❌ Error: ADMIN_PASSWORD environment variable is not defined.');
@@ -35,6 +38,7 @@ async function bootstrapAdmin() {
         role: 'ADMIN',
         name,
         passwordHash,
+        ...(phone ? { phone } : {}),
         isActive: true,
       },
     });
@@ -45,6 +49,7 @@ async function bootstrapAdmin() {
         email: email.toLowerCase(),
         name,
         passwordHash,
+        ...(phone ? { phone } : {}),
         role: 'ADMIN',
         isActive: true,
       },

@@ -19,7 +19,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { PrintingOrder, PrintingOrderStatus } from '../../types';
-import { ApiError, printingApi } from '../../api/client';
+import { ApiError, printingApi, ordersApi } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { EmptyState } from '../../components/common/StateView';
@@ -98,7 +98,7 @@ export const OrdersPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<'printing' | 'stationery'>('printing');
-  const [stationeryOrders] = useState<StoredCustomerOrder[]>(() => loadSavedOrders());
+  const [stationeryOrders, setStationeryOrders] = useState<StoredCustomerOrder[]>(() => loadSavedOrders());
 
   // Live Printing Orders from PostgreSQL
   const [printingOrders, setPrintingOrders] = useState<PrintingOrder[]>([]);
@@ -137,6 +137,30 @@ export const OrdersPage: React.FC = () => {
   useEffect(() => {
     if (!authLoading && isAuthenticated) {
       void fetchMyPrintingOrders();
+      ordersApi
+        .getMyOrders()
+        .then((remote) => {
+          const mapped: StoredCustomerOrder[] = remote.map((ord) => ({
+            orderNumber: ord.orderNumber,
+            createdAt: ord.createdAt,
+            customerName: ord.customerName,
+            total: ord.total,
+            paymentMethod: ord.paymentMethod,
+            status: ord.status,
+            items: ord.items.map((it) => ({
+              name: it.name,
+              quantity: it.quantity,
+              price: it.price,
+            })),
+          }));
+          setStationeryOrders((prev) => {
+            const seen = new Set(mapped.map((m) => m.orderNumber));
+            return [...mapped, ...prev.filter((p) => !seen.has(p.orderNumber))];
+          });
+        })
+        .catch(() => {
+          // Keep locally saved orders if API fails
+        });
     }
   }, [authLoading, isAuthenticated, fetchMyPrintingOrders]);
 

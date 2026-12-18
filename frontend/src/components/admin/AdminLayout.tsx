@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
-import { ShieldAlert, ArrowLeft, LogIn } from 'lucide-react';
+import { Outlet, Navigate, useNavigate } from 'react-router-dom';
+import { ShieldAlert, ArrowLeft } from 'lucide-react';
 import { AdminSidebar } from './AdminSidebar';
 import { AdminHeader } from './AdminHeader';
-import { MockBanner } from '../common/MockBanner';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../common/Button';
 import { BrandLogo } from '../common/BrandLogo';
+import { useNoIndex } from '../../hooks/useNoIndex';
 
 export const AdminLayout: React.FC = () => {
+  useNoIndex();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, isStaff, isLoading } = useAuth();
   const navigate = useNavigate();
@@ -24,6 +25,10 @@ export const AdminLayout: React.FC = () => {
     );
   }
 
+  if (!user) {
+    return <Navigate to="/admin/login" replace />;
+  }
+
   if (!isStaff) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
@@ -37,23 +42,14 @@ export const AdminLayout: React.FC = () => {
             <ShieldAlert className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Admin Authentication Required</h2>
+            <h2 className="text-lg font-bold text-slate-900">Access Restricted</h2>
             <p className="text-xs text-slate-500 mt-1">
-              The internal store management console requires an authenticated administrator session.
-              {user ? ` Current account (${user.email}) has role "${user.role}".` : ' You are currently not signed in.'}
+              Customer accounts ({user.email}) do not have permission to access the Store Management Console.
             </p>
           </div>
           <div className="flex flex-col gap-2 pt-2">
             <Button
               variant="primary"
-              size="md"
-              leftIcon={<LogIn className="w-4 h-4" />}
-              onClick={() => navigate('/login?redirect=/admin')}
-            >
-              Sign In with Admin Account
-            </Button>
-            <Button
-              variant="outline"
               size="md"
               leftIcon={<ArrowLeft className="w-4 h-4" />}
               onClick={() => navigate('/')}
@@ -70,9 +66,6 @@ export const AdminLayout: React.FC = () => {
     <div className="min-h-screen bg-slate-100 flex flex-col font-sans lg:pl-64">
       {/* Admin Sidebar Navigation (fixed 100vh on desktop, slide-over drawer on mobile/tablet) */}
       <AdminSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-
-      {/* Top prototype disclaimer */}
-      <MockBanner />
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">

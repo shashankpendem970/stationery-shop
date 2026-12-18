@@ -170,6 +170,7 @@ export interface CompleteRegistrationPayload {
   registrationToken: string;
   name: string;
   preferredCategory?: 'student' | 'artist' | 'business' | 'general';
+  password?: string;
 }
 
 function persistAuthTokens(token?: string, csrfToken?: string) {
@@ -190,14 +191,14 @@ export const authApi = {
     return res.data;
   },
 
-  requestOtp: async (email: string) => {
+  requestOtp: async (email: string, mode?: 'login' | 'register') => {
     const res = await request<{
       success: boolean;
       message: string;
       data: RequestOtpResponse;
     }>('/auth/request-otp', {
       method: 'POST',
-      body: JSON.stringify({ email }),
+      body: JSON.stringify(mode ? { email, mode } : { email }),
     });
     return res;
   },
@@ -234,6 +235,125 @@ export const authApi = {
     });
     persistAuthTokens(res.data?.token, res.data?.csrfToken);
     return res.data;
+  },
+
+  customerForgotPasswordRequestOtp: async (email: string) => {
+    return request<{
+      success: boolean;
+      message: string;
+      data: RequestOtpResponse;
+    }>('/auth/forgot-password/request-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  },
+
+  customerForgotPasswordVerifyOtp: async (email: string, otp: string) => {
+    const res = await request<{
+      success: boolean;
+      message: string;
+      data: {
+        email: string;
+        resetToken: string;
+        expiresInSeconds: number;
+      };
+    }>('/auth/forgot-password/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email, otp }),
+    });
+    return res.data;
+  },
+
+  customerResetPassword: async (payload: {
+    email: string;
+    resetToken: string;
+    newPassword: string;
+  }) => {
+    return request<{
+      success: boolean;
+      message: string;
+    }>('/auth/forgot-password/reset', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  adminRequestOtp: async (phone: string) => {
+    return request<{
+      success: boolean;
+      message: string;
+      data: {
+        phone: string;
+        expiresInSeconds: number;
+        resendCooldownSeconds: number;
+      };
+    }>('/auth/admin/request-otp', {
+      method: 'POST',
+      body: JSON.stringify({ phone }),
+    });
+  },
+
+  adminVerifyOtp: async (phone: string, otp: string) => {
+    const res = await request<{
+      success: boolean;
+      message: string;
+      data: {
+        user: AuthUser;
+        token: string;
+        csrfToken: string;
+        redirectTo: string;
+      };
+    }>('/auth/admin/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({ phone, otp }),
+    });
+    persistAuthTokens(res.data?.token, res.data?.csrfToken);
+    return res.data;
+  },
+
+  adminForgotPasswordRequestOtp: async (phone: string) => {
+    return request<{
+      success: boolean;
+      message: string;
+      data: {
+        phone: string;
+        expiresInSeconds: number;
+        resendCooldownSeconds: number;
+      };
+    }>('/auth/admin/forgot-password/request-otp', {
+      method: 'POST',
+      body: JSON.stringify({ phone }),
+    });
+  },
+
+  adminForgotPasswordVerifyOtp: async (phone: string, otp: string) => {
+    const res = await request<{
+      success: boolean;
+      message: string;
+      data: {
+        phone: string;
+        resetToken: string;
+        expiresInSeconds: number;
+      };
+    }>('/auth/admin/forgot-password/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({ phone, otp }),
+    });
+    return res.data;
+  },
+
+  adminResetPassword: async (payload: {
+    phone: string;
+    resetToken: string;
+    newPassword: string;
+  }) => {
+    return request<{
+      success: boolean;
+      message: string;
+    }>('/auth/admin/forgot-password/reset', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   },
 
   logout: async () => {
@@ -924,6 +1044,73 @@ export const printingApi = {
     return res.data;
   },
 };
+
+export interface CustomerOrderItemInput {
+  productId: string;
+  name: string;
+  sku?: string;
+  price: number;
+  quantity: number;
+  imageUrl?: string | null;
+}
+
+export interface CreateCustomerOrderPayload {
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  shippingStreet: string;
+  shippingCity: string;
+  shippingState: string;
+  shippingPincode: string;
+  shippingLandmark?: string;
+  paymentMethod: 'upi' | 'cash' | 'card';
+  notes?: string;
+  items: CustomerOrderItemInput[];
+}
+
+export interface CustomerOrderRecord {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  total: number;
+  subtotal: number;
+  tax: number;
+  shipping: number;
+  paymentMethod: string;
+  paymentStatus?: string;
+  status: string;
+  createdAt: string;
+  items: Array<{
+    id: string;
+    name: string;
+    quantity: number;
+    price: number;
+    imageUrl?: string | null;
+  }>;
+}
+
+export const ordersApi = {
+  create: async (payload: CreateCustomerOrderPayload) => {
+    const res = await request<{
+      success: boolean;
+      message: string;
+      data: CustomerOrderRecord;
+    }>('/orders', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
+
+  getMyOrders: async () => {
+    const res = await request<{
+      success: boolean;
+      data: CustomerOrderRecord[];
+    }>('/orders/my');
+    return res.data;
+  },
+};
+
 
 
 

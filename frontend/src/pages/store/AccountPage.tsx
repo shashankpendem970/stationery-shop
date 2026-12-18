@@ -4,7 +4,6 @@ import {
   User,
   Mail,
   Phone,
-  ShieldCheck,
   ShoppingBag,
   PackageCheck,
   LogOut,
@@ -17,7 +16,7 @@ import { useCart } from '../../context/CartContext';
 import { Button } from '../../components/common/Button';
 
 export const AccountPage: React.FC = () => {
-  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
   const { cartCount } = useCart();
   const navigate = useNavigate();
 
@@ -95,16 +94,6 @@ export const AccountPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          {isAdmin && (
-            <Button
-              variant="primary"
-              size="sm"
-              leftIcon={<ShieldCheck className="w-4 h-4" />}
-              onClick={() => navigate('/admin')}
-            >
-              Admin Console
-            </Button>
-          )}
           <Button
             variant="outline"
             size="sm"

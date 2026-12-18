@@ -279,7 +279,7 @@ describe('Email OTP Authentication System', () => {
     expect(otpVerify.status).toBe(200);
     expect(otpVerify.body.data.status).toBe('AUTHENTICATED');
     expect(otpVerify.body.data.user.role).toBe('ADMIN');
-    expect(otpVerify.body.data.redirectTo).toBe('/admin');
+    expect(otpVerify.body.data.redirectTo).toBe('/admin/dashboard');
 
     const adminCookie = extractCookie(otpVerify.headers['set-cookie'], 'lekhani_session');
     const adminEnqRes = await request(app)

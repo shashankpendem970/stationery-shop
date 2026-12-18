@@ -5,7 +5,6 @@ import {
   Search,
   Menu,
   User,
-  ShieldCheck,
   Truck,
   ChevronDown,
   PanelLeft,
@@ -31,7 +30,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
 
   const { cartCount } = useCart();
-  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -115,14 +114,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               Medchal Counter Pickup &bull; Genuine Stationery &amp; Print Services
             </span>
           </div>
-          <Link
-            to="/admin"
-            className="flex items-center gap-1 text-[#082B59] hover:text-[#0D4380] font-semibold transition-colors shrink-0 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380] rounded px-1"
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-[#0D4380]" />
-            <span className="hidden sm:inline">Admin / Staff POS</span>
-            <span className="sm:hidden">Admin</span>
-          </Link>
         </div>
       </div>
 
@@ -296,15 +287,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                         >
                           <PackageCheck className="w-4 h-4 text-[#0D4380]" /> My Orders
                         </Link>
-                        {isAdmin && (
-                          <Link
-                            to="/admin"
-                            onClick={() => setUserDropdownOpen(false)}
-                            className="flex items-center gap-2 px-4 py-2 text-[#082B59] hover:bg-[#F5F7FB] font-semibold"
-                          >
-                            <ShieldCheck className="w-4 h-4 text-[#0D4380]" /> Admin Dashboard
-                          </Link>
-                        )}
                         <button
                           type="button"
                           onClick={() => {

@@ -170,29 +170,50 @@ describe('Business Services & Quotation Enquiry API Suite', () => {
     });
   });
 
-  describe('2. Public Customer Quotation Enquiry Submission', () => {
-    it('POST /api/v1/enquiries should reject submission with missing requirements', async () => {
+  describe('2. Customer Service & Stamp Order / Enquiry Submission (Auth Required)', () => {
+    it('POST /api/v1/enquiries should reject unauthenticated guest submission with 401', async () => {
       const res = await request(app).post('/api/v1/enquiries').send({
         serviceId: testServiceId,
-        customerName: 'Ashok Mohanty',
-        customerEmail: 'ashok@example.com',
+        customerName: 'Guest User',
+        customerEmail: 'guest@example.com',
         customerPhone: '9876543210',
-        requirements: 'Hi', // Under 5 characters
+        requirements: 'Round official stamp with firm name.',
       });
+
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
+    });
+
+    it('POST /api/v1/enquiries should reject submission with missing requirements', async () => {
+      const res = await request(app)
+        .post('/api/v1/enquiries')
+        .set('Cookie', customerCookie)
+        .set('x-csrf-token', customerCsrfToken)
+        .send({
+          serviceId: testServiceId,
+          customerName: 'Ashok Mohanty',
+          customerEmail: 'ashok@example.com',
+          customerPhone: '9876543210',
+          requirements: 'Hi', // Under 5 characters
+        });
 
       expect(res.status).toBe(400);
       expect(res.body.success).toBe(false);
     });
 
-    it('POST /api/v1/enquiries should submit quotation enquiry successfully', async () => {
-      const res = await request(app).post('/api/v1/enquiries').send({
-        serviceId: testServiceId,
-        customerName: 'Ashok Mohanty',
-        customerEmail: 'ashok.mohanty@example.in',
-        customerPhone: '+91 94370 12345',
-        quantity: 2,
-        requirements: 'Round official stamp with firm name and registration number in bilingual English and Odia.',
-      });
+    it('POST /api/v1/enquiries should submit quotation enquiry successfully when authenticated', async () => {
+      const res = await request(app)
+        .post('/api/v1/enquiries')
+        .set('Cookie', customerCookie)
+        .set('x-csrf-token', customerCsrfToken)
+        .send({
+          serviceId: testServiceId,
+          customerName: 'Ashok Mohanty',
+          customerEmail: 'ashok.mohanty@example.in',
+          customerPhone: '+91 94370 12345',
+          quantity: 2,
+          requirements: 'Round official stamp with firm name and registration number in bilingual English and Odia.',
+        });
 
       expect(res.status).toBe(201);
       expect(res.body.success).toBe(true);
@@ -205,9 +226,11 @@ describe('Business Services & Quotation Enquiry API Suite', () => {
       testEnquiryId = res.body.data.id;
     });
 
-    it('POST /api/v1/enquiries with multipart file attachment should upload successfully', async () => {
+    it('POST /api/v1/enquiries with multipart file attachment should upload successfully when authenticated', async () => {
       const res = await request(app)
         .post('/api/v1/enquiries')
+        .set('Cookie', customerCookie)
+        .set('x-csrf-token', customerCsrfToken)
         .field('serviceId', testServiceId)
         .field('customerName', 'Priyanka Dash')
         .field('customerEmail', 'priyanka@example.in')

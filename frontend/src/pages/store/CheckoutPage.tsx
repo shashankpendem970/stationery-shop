@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
   ShieldCheck, 
@@ -6,33 +6,77 @@ import {
   QrCode, 
   Banknote, 
   ArrowLeft, 
-  Printer
+  Printer,
+  Lock,
+  UserPlus,
+  LogIn
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { ordersApi, ApiError } from '../../api/client';
 import type { PaymentMethod } from '../../types';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
 import { SuccessState, EmptyState } from '../../components/common/StateView';
 import { CUSTOMER_ORDERS_STORAGE_KEY, type StoredCustomerOrder } from './OrdersPage';
 
+const CHECKOUT_DRAFT_KEY = 'maa_tarini_checkout_draft_v1';
+
 export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
   const { items, subtotal, tax, shipping, discount, total, clearCart } = useCart();
-  const { user } = useAuth();
-  const { success } = useToast();
+  const { user, isAuthenticated } = useAuth();
+  const { success, error: toastError } = useToast();
+
+  const savedDraft = (() => {
+    try {
+      const raw = sessionStorage.getItem(CHECKOUT_DRAFT_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
 
   // Form states
-  const [fullName, setFullName] = useState(user?.name || 'Rahul Sharma');
-  const [email, setEmail] = useState(user?.email || 'rahul.sharma@example.in');
-  const [phone, setPhone] = useState(user?.phone || '+91 98450 12345');
-  const [street, setStreet] = useState('Kandlakoya Road, Medchal');
-  const [city, setCity] = useState('Hyderabad');
-  const [state, setState] = useState('Telangana');
-  const [pincode, setPincode] = useState('501401');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
-  const [upiId, setUpiId] = useState('rahul.sharma@okaxis');
+  const [fullName, setFullName] = useState(savedDraft?.fullName || user?.name || '');
+  const [email, setEmail] = useState(savedDraft?.email || user?.email || '');
+  const [phone, setPhone] = useState(savedDraft?.phone || user?.phone || '');
+  const [street, setStreet] = useState(savedDraft?.street || '');
+  const [city, setCity] = useState(savedDraft?.city || 'Hyderabad');
+  const [state, setState] = useState(savedDraft?.state || 'Telangana');
+  const [pincode, setPincode] = useState(savedDraft?.pincode || '501401');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(savedDraft?.paymentMethod || 'upi');
+  const [upiId, setUpiId] = useState(savedDraft?.upiId || '');
+
+  useEffect(() => {
+    if (user) {
+      if (!fullName) setFullName(user.name);
+      if (!email) setEmail(user.email);
+      if (!phone && user.phone) setPhone(user.phone);
+    }
+  }, [user, fullName, email, phone]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        CHECKOUT_DRAFT_KEY,
+        JSON.stringify({
+          fullName,
+          email,
+          phone,
+          street,
+          city,
+          state,
+          pincode,
+          paymentMethod,
+          upiId,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [fullName, email, phone, street, city, state, pincode, paymentMethod, upiId]);
 
   // Order submission states
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -51,41 +95,73 @@ export const CheckoutPage: React.FC = () => {
     );
   }
 
-  const handlePlaceOrder = (e: React.FormEvent) => {
+  const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAuthenticated || !user) {
+      toastError('Sign In Required', 'Please log in or create an account to place your order.');
+      navigate('/login?redirect=/checkout');
+      return;
+    }
     if (isSubmitting || items.length === 0) return;
-    setIsSubmitting(true);
 
-    setTimeout(() => {
-      const orderNum = `LEK-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    try {
+      setIsSubmitting(true);
+      const created = await ordersApi.create({
+        customerName: fullName.trim() || user.name,
+        customerEmail: email.trim() || user.email,
+        customerPhone: phone.trim(),
+        shippingStreet: street.trim(),
+        shippingCity: city.trim(),
+        shippingState: state.trim(),
+        shippingPincode: pincode.trim(),
+        paymentMethod: paymentMethod === 'cash' ? 'cash' : paymentMethod === 'card_future' ? 'card' : 'upi',
+        items: items.map((i) => ({
+          productId: i.product.id,
+          name: i.product.name,
+          sku: i.product.sku,
+          price: i.product.price,
+          quantity: i.quantity,
+          imageUrl: i.product.images?.[0] ?? null,
+        })),
+      });
+
       try {
         const existingRaw = localStorage.getItem(CUSTOMER_ORDERS_STORAGE_KEY);
         const existing: StoredCustomerOrder[] = existingRaw ? JSON.parse(existingRaw) : [];
         const newOrder: StoredCustomerOrder = {
-          orderNumber: orderNum,
-          createdAt: new Date().toISOString(),
-          customerName: fullName,
-          total,
+          orderNumber: created.orderNumber,
+          createdAt: created.createdAt,
+          customerName: created.customerName,
+          total: created.total,
           paymentMethod,
           status: 'Confirmed',
-          items: items.map((i) => ({
-            name: i.product.name,
-            quantity: i.quantity,
-            price: i.product.price,
+          items: created.items.map((it) => ({
+            name: it.name,
+            quantity: it.quantity,
+            price: it.price,
           })),
         };
         localStorage.setItem(
           CUSTOMER_ORDERS_STORAGE_KEY,
           JSON.stringify([newOrder, ...(Array.isArray(existing) ? existing : [])])
         );
+        sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
       } catch {
-        // Ignore storage quota errors
+        // Ignore storage errors
       }
-      setCompletedOrderNumber(orderNum);
+
+      setCompletedOrderNumber(created.orderNumber);
       clearCart();
+      success('Order Placed Successfully!', `Order ${created.orderNumber} confirmed.`);
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to place your order right now. Please try again.';
+      toastError('Order Failed', msg);
+    } finally {
       setIsSubmitting(false);
-      success('Order Placed Successfully!', `Simulated order ${orderNum} confirmed.`);
-    }, 1200);
+    }
   };
 
   // Order confirmation view
@@ -98,8 +174,8 @@ export const CheckoutPage: React.FC = () => {
           referenceNumber={completedOrderNumber}
           actionText="Continue Shopping"
           onAction={() => navigate('/')}
-          secondaryActionText="View in Admin Orders"
-          onSecondaryAction={() => navigate('/admin/orders')}
+          secondaryActionText="View My Orders"
+          onSecondaryAction={() => navigate('/orders')}
         />
 
         {/* Simulated Receipt Preview Card */}
@@ -418,20 +494,52 @@ export const CheckoutPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Submit Button */}
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              className="w-full"
-              isLoading={isSubmitting}
-            >
-              {isSubmitting ? 'Placing Simulated Order...' : `Place Mock Order (₹${total.toLocaleString('en-IN')})`}
-            </Button>
-
-            <p className="text-[11px] text-center text-slate-400 leading-tight">
-              By confirming, you test the Phase 1 simulated checkout pipeline.
-            </p>
+            {/* Submit / Authentication Gate */}
+            {!isAuthenticated ? (
+              <div className="p-4 rounded-xl bg-[#082B59]/5 border border-[#082B59]/20 space-y-3">
+                <div className="flex items-start gap-2.5">
+                  <Lock className="w-4 h-4 text-[#082B59] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-xs font-bold text-[#082B59]">
+                      Sign in required to place order
+                    </p>
+                    <p className="text-[11px] text-[#475569] mt-0.5">
+                      Your cart items and checkout details will be preserved while you sign in or create an account.
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    leftIcon={<LogIn className="w-3.5 h-3.5" />}
+                    onClick={() => navigate('/login?redirect=/checkout')}
+                  >
+                    Login
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    leftIcon={<UserPlus className="w-3.5 h-3.5" />}
+                    onClick={() => navigate('/register?redirect=/checkout')}
+                  >
+                    Create Account
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                className="w-full"
+                isLoading={isSubmitting}
+              >
+                {isSubmitting ? 'Placing Order...' : `Place Order (₹${total.toLocaleString('en-IN')})`}
+              </Button>
+            )}
           </div>
         </div>
 

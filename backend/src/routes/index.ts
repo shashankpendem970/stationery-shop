@@ -6,6 +6,7 @@ import authRoutes from './auth.routes';
 import serviceRoutes from './service.routes';
 import enquiryRoutes from './enquiry.routes';
 import printingRoutes from './printing.routes';
+import orderRoutes from './order.routes';
 
 const router = Router();
 
@@ -16,5 +17,6 @@ router.use('/auth', authRoutes);
 router.use('/services', serviceRoutes);
 router.use('/enquiries', enquiryRoutes);
 router.use('/printing', printingRoutes);
+router.use('/orders', orderRoutes);
 
 export default router;

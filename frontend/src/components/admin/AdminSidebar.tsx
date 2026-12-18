@@ -13,6 +13,7 @@ import {
   X
 } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
+import { useAuth } from '../../context/AuthContext';
 
 interface AdminSidebarProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ interface AdminSidebarProps {
 }
 
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) => {
+  const { isAdmin } = useAuth();
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -34,16 +36,17 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
     };
   }, [isOpen, onClose]);
 
-  const navItems = [
-    { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-    { to: '/admin/printing-orders', label: 'Printing Orders', icon: Printer, badge: 'Live' },
-    { to: '/admin/products', label: 'Product Management', icon: Package },
-    { to: '/admin/services', label: 'Service Management', icon: Briefcase, badge: '30' },
-    { to: '/admin/inventory', label: 'Stock & Inventory', icon: Boxes, badge: '2 Low' },
-    { to: '/admin/orders', label: 'Customer Orders', icon: ShoppingCart, badge: '3' },
-    { to: '/admin/billing', label: 'POS & Billing', icon: Receipt },
-    { to: '/admin/reports', label: 'Reports & Analytics', icon: BarChart3 },
+  const allNavItems = [
+    { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true, adminOnly: false },
+    { to: '/admin/printing-orders', label: 'Printing Orders', icon: Printer, badge: 'Live', adminOnly: false },
+    { to: '/admin/products', label: 'Product Management', icon: Package, adminOnly: true },
+    { to: '/admin/services', label: 'Service Management', icon: Briefcase, badge: '30', adminOnly: true },
+    { to: '/admin/inventory', label: 'Stock & Inventory', icon: Boxes, badge: '2 Low', adminOnly: true },
+    { to: '/admin/orders', label: 'Customer Orders', icon: ShoppingCart, badge: '3', adminOnly: false },
+    { to: '/admin/pos', label: 'POS & Billing', icon: Receipt, adminOnly: false },
+    { to: '/admin/reports', label: 'Reports & Analytics', icon: BarChart3, adminOnly: true },
   ];
+  const navItems = allNavItems.filter((item) => isAdmin || !item.adminOnly);
 
   return (
     <>
@@ -63,7 +66,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
       >
         {/* Sidebar Header */}
         <div className="p-4 bg-gradient-to-br from-[#0B1F3A] via-[#0F294A] to-[#173B68] border-b border-white/15 flex items-center justify-between gap-2">
-          <Link to="/admin" onClick={onClose} className="flex items-center gap-3 min-w-0 group">
+          <Link to="/admin/dashboard" onClick={onClose} className="flex items-center gap-3 min-w-0 group">
             <BrandLogo
               heightClassName="h-14"
               tone="dark"

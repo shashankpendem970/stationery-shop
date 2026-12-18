@@ -54,7 +54,7 @@ export const AdminDashboardPage: React.FC = () => {
             variant="outline"
             size="sm"
             leftIcon={<Receipt className="w-4 h-4" />}
-            onClick={() => navigate('/admin/billing')}
+            onClick={() => navigate('/admin/pos')}
           >
             New Counter Bill (POS)
           </Button>

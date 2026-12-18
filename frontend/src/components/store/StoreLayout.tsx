@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Navbar } from '../common/Navbar';
 import { Footer } from '../common/Footer';
-import { MockBanner } from '../common/MockBanner';
 import { DesktopSidebar, MobileNavDrawer } from '../common/SideNavDrawer';
 import { MobileBottomNav } from '../common/MobileBottomNav';
 import { FloatingWhatsAppButton } from './FloatingWhatsAppButton';
@@ -23,7 +22,6 @@ export const StoreLayout: React.FC = () => {
 
       {/* Main Content Shell (offset 210px on lg+ so fixed sidebar never overlaps) */}
       <div className="lg:pl-[210px] min-w-0 flex flex-col min-h-screen pb-20 md:pb-0">
-        <MockBanner />
         <Navbar
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           tabletSidebarOpen={tabletSidebarOpen}

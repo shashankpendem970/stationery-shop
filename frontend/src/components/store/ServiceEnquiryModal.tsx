@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { 
   X, 
   Send, 
@@ -9,10 +10,16 @@ import {
   Loader2, 
   Copy, 
   Check, 
-  Sparkles 
+  Sparkles,
+  Lock,
+  LogIn,
+  UserPlus
 } from 'lucide-react';
 import type { Service, ServiceEnquiry } from '../../types';
 import { enquiriesApi } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
+
+const SERVICE_ENQUIRY_DRAFT_KEY = 'maa_tarini_service_enquiry_draft_v1';
 
 interface ServiceEnquiryModalProps {
   service: Service | null;
@@ -35,12 +42,53 @@ export const ServiceEnquiryModal: React.FC<ServiceEnquiryModalProps> = ({
   servicesList,
   onSelectService,
 }) => {
-  const [customerName, setCustomerName] = useState('');
-  const [customerEmail, setCustomerEmail] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [quantity, setQuantity] = useState<number>(1);
-  const [requirements, setRequirements] = useState('');
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user, isAuthenticated } = useAuth();
+
+  const savedDraft = (() => {
+    try {
+      const raw = sessionStorage.getItem(SERVICE_ENQUIRY_DRAFT_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const [customerName, setCustomerName] = useState(savedDraft?.customerName || user?.name || '');
+  const [customerEmail, setCustomerEmail] = useState(savedDraft?.customerEmail || user?.email || '');
+  const [customerPhone, setCustomerPhone] = useState(savedDraft?.customerPhone || user?.phone || '');
+  const [quantity, setQuantity] = useState<number>(savedDraft?.quantity || 1);
+  const [requirements, setRequirements] = useState(savedDraft?.requirements || '');
   const [attachment, setAttachment] = useState<File | null>(null);
+
+  useEffect(() => {
+    if (user) {
+      if (!customerName) setCustomerName(user.name);
+      if (!customerEmail) setCustomerEmail(user.email);
+      if (!customerPhone && user.phone) setCustomerPhone(user.phone);
+    }
+  }, [user, customerName, customerEmail, customerPhone]);
+
+  const saveDraftAndRedirect = (path: '/login' | '/register') => {
+    try {
+      sessionStorage.setItem(
+        SERVICE_ENQUIRY_DRAFT_KEY,
+        JSON.stringify({
+          serviceId: service?.id,
+          customerName,
+          customerEmail,
+          customerPhone,
+          quantity,
+          requirements,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+    const redirect = encodeURIComponent(`${location.pathname}${location.search}`);
+    navigate(`${path}?redirect=${redirect}`);
+  };
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -63,6 +111,10 @@ export const ServiceEnquiryModal: React.FC<ServiceEnquiryModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAuthenticated || !user) {
+      setErrorMsg('Please log in or create an account to submit your order.');
+      return;
+    }
     if (!customerName.trim() || !customerEmail.trim() || !customerPhone.trim() || !requirements.trim()) {
       setErrorMsg('Please fill in all required customer details and requirements.');
       return;
@@ -88,6 +140,11 @@ export const ServiceEnquiryModal: React.FC<ServiceEnquiryModalProps> = ({
       });
 
       setCreatedEnquiry(res);
+      try {
+        sessionStorage.removeItem(SERVICE_ENQUIRY_DRAFT_KEY);
+      } catch {
+        // Ignore storage errors
+      }
     } catch (err: any) {
       setErrorMsg(err?.message || 'Failed to submit quotation enquiry. Please try again.');
     } finally {
@@ -365,33 +422,67 @@ export const ServiceEnquiryModal: React.FC<ServiceEnquiryModalProps> = ({
                 )}
               </div>
 
-              {/* Submit Buttons */}
-              <div className="pt-2 flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={handleResetAndClose}
-                  className="px-4 py-2 text-xs font-semibold text-[#64748B] hover:text-[#173B68] hover:bg-[#EFF6FF] rounded-lg transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-[#173B68] hover:bg-[#102A4C] disabled:bg-[#CBD5E1] text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Submitting Enquiry...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send className="w-4 h-4" />
-                      <span>Request Custom Quotation</span>
-                    </>
-                  )}
-                </button>
-              </div>
+              {/* Submit / Authentication Gate */}
+              {!isAuthenticated ? (
+                <div className="p-3.5 rounded-xl bg-[#082B59]/5 border border-[#082B59]/20 space-y-2.5">
+                  <div className="flex items-start gap-2">
+                    <Lock className="w-4 h-4 text-[#082B59] shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-xs font-bold text-[#082B59]">
+                        Sign in required to submit service order
+                      </p>
+                      <p className="text-[11px] text-[#475569] mt-0.5">
+                        Your entered details will be saved while you log in or create an account.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => saveDraftAndRedirect('/login')}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#082B59] hover:bg-[#0D4380] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                    >
+                      <LogIn className="w-3.5 h-3.5" />
+                      <span>Login</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => saveDraftAndRedirect('/register')}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#082B59]/30 hover:bg-[#EFF6FF] text-[#082B59] rounded-lg text-xs font-semibold cursor-pointer"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>Create Account</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="pt-2 flex items-center justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={handleResetAndClose}
+                    className="px-4 py-2 text-xs font-semibold text-[#64748B] hover:text-[#173B68] hover:bg-[#EFF6FF] rounded-lg transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="flex items-center gap-2 px-5 py-2.5 bg-[#173B68] hover:bg-[#102A4C] disabled:bg-[#CBD5E1] text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Submitting Enquiry...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-4 h-4" />
+                        <span>Request Custom Quotation</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
             </form>
           )}
         </div>

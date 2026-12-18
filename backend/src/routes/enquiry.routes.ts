@@ -16,9 +16,10 @@ import {
 
 const router = Router();
 
-// Public customer quotation enquiry submission (accepts optional multipart file upload or JSON)
+// Authenticated customer service/stamp quotation & order submission
 router.post(
   '/',
+  requireAuth,
   uploadEnquiryAttachment.single('attachment'),
   validateBody(createEnquirySchema),
   createEnquiry

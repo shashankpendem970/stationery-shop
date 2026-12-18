@@ -1,6 +1,6 @@
 import React from 'react';
-import { Menu, ExternalLink, Receipt } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Menu, Receipt } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../common/Button';
 import { BrandLogo } from '../common/BrandLogo';
@@ -53,22 +53,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
               variant="primary"
               size="sm"
               leftIcon={<Receipt className="w-3.5 h-3.5" />}
-              onClick={() => navigate('/admin/billing')}
+              onClick={() => navigate('/admin/pos')}
             >
               New Counter Bill
             </Button>
           </div>
-
-          {/* Customer store preview link */}
-          <Link
-            to="/"
-            target="_blank"
-            rel="noreferrer"
-            className="hidden md:flex items-center gap-1 text-xs text-slate-600 hover:text-indigo-600 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-indigo-200 font-medium transition-colors"
-          >
-            <span>Live Store</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </Link>
 
           {/* Staff Profile Indicator */}
           <div className="flex items-center gap-2 pl-2 border-l border-slate-200">

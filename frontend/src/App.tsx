@@ -1,7 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 
 // Layouts
@@ -24,6 +24,7 @@ import { ContactPage } from './pages/store/ContactPage';
 import { PricingPage } from './pages/store/PricingPage';
 
 // Admin Pages
+import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminProductsPage } from './pages/admin/AdminProductsPage';
 import { AdminServicesPage } from './pages/admin/AdminServicesPage';
@@ -93,6 +94,14 @@ const LegacyServicesRouteResolver: React.FC = () => {
   return <Navigate to="/online-services" replace />;
 };
 
+const RequireAdminRole: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { isAdmin } = useAuth();
+  if (!isAdmin) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+  return <>{children}</>;
+};
+
 export function App() {
   return (
     <BrowserRouter>
@@ -132,17 +141,50 @@ export function App() {
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
 
+              {/* Admin Dual-Auth Login */}
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+
               {/* Admin Store Management Routes */}
               <Route path="/admin" element={<AdminLayout />}>
-                <Route index element={<AdminDashboardPage />} />
-                <Route path="products" element={<AdminProductsPage />} />
-                <Route path="services" element={<AdminServicesPage />} />
-                <Route path="inventory" element={<AdminInventoryPage />} />
+                <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                <Route path="dashboard" element={<AdminDashboardPage />} />
+                <Route
+                  path="products"
+                  element={
+                    <RequireAdminRole>
+                      <AdminProductsPage />
+                    </RequireAdminRole>
+                  }
+                />
+                <Route
+                  path="services"
+                  element={
+                    <RequireAdminRole>
+                      <AdminServicesPage />
+                    </RequireAdminRole>
+                  }
+                />
+                <Route
+                  path="inventory"
+                  element={
+                    <RequireAdminRole>
+                      <AdminInventoryPage />
+                    </RequireAdminRole>
+                  }
+                />
                 <Route path="orders" element={<AdminOrdersPage />} />
                 <Route path="printing-orders" element={<AdminPrintingOrdersPage />} />
-                <Route path="billing" element={<AdminBillingPage />} />
-                <Route path="reports" element={<AdminReportsPage />} />
-                <Route path="*" element={<Navigate to="/admin" replace />} />
+                <Route path="pos" element={<AdminBillingPage />} />
+                <Route path="billing" element={<Navigate to="/admin/pos" replace />} />
+                <Route
+                  path="reports"
+                  element={
+                    <RequireAdminRole>
+                      <AdminReportsPage />
+                    </RequireAdminRole>
+                  }
+                />
+                <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
               </Route>
 
             </Routes>

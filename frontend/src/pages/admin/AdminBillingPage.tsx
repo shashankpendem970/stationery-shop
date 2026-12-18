@@ -5,7 +5,6 @@ import {
   Printer, 
   QrCode, 
   Banknote, 
-  CreditCard, 
   User, 
   Phone, 
   X
@@ -28,7 +27,7 @@ export const AdminBillingPage: React.FC = () => {
   const [customerName, setCustomerName] = useState('Walk-in Customer');
   const [customerPhone, setCustomerPhone] = useState('+91 98440 00000');
   const [searchItemQuery, setSearchItemQuery] = useState('');
-  const [paymentMode, setPaymentMode] = useState<'cash' | 'upi' | 'card'>('upi');
+  const [paymentMode, setPaymentMode] = useState<'cash' | 'upi'>('upi');
   const [cashTendered, setCashTendered] = useState<number>(1000);
   
   // Invoices list state
@@ -306,14 +305,14 @@ export const AdminBillingPage: React.FC = () => {
             {/* Payment Mode Selector */}
             <div className="space-y-2 pt-2 border-t border-slate-100">
               <label className="text-xs font-semibold text-slate-700 block">Payment Mode:</label>
-              <div className="grid grid-cols-3 gap-2 text-xs">
+              <div className="grid grid-cols-2 gap-3 text-xs">
                 <button
                   type="button"
                   onClick={() => setPaymentMode('upi')}
-                  className={`p-2.5 rounded-lg border text-center font-medium flex flex-col items-center gap-1 ${
+                  className={`p-2.5 rounded-lg border text-center font-medium flex flex-col items-center justify-center gap-1 transition-colors ${
                     paymentMode === 'upi'
                       ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-bold'
-                      : 'border-slate-200 text-slate-600'
+                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}
                 >
                   <QrCode className="w-4 h-4" />
@@ -322,26 +321,14 @@ export const AdminBillingPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPaymentMode('cash')}
-                  className={`p-2.5 rounded-lg border text-center font-medium flex flex-col items-center gap-1 ${
+                  className={`p-2.5 rounded-lg border text-center font-medium flex flex-col items-center justify-center gap-1 transition-colors ${
                     paymentMode === 'cash'
                       ? 'border-emerald-600 bg-emerald-50 text-emerald-800 font-bold'
-                      : 'border-slate-200 text-slate-600'
+                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}
                 >
                   <Banknote className="w-4 h-4" />
                   <span>Cash</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMode('card')}
-                  className={`p-2.5 rounded-lg border text-center font-medium flex flex-col items-center gap-1 ${
-                    paymentMode === 'card'
-                      ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-bold'
-                      : 'border-slate-200 text-slate-600'
-                  }`}
-                >
-                  <CreditCard className="w-4 h-4" />
-                  <span>POS Card</span>
                 </button>
               </div>
             </div>

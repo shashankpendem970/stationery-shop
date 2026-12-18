@@ -12,6 +12,7 @@ export const requestOtpSchema = z.object({
     .min(1, 'Email address is required')
     .email('Please enter a valid email address')
     .max(254, 'Email address is too long'),
+  mode: z.enum(['login', 'register']).optional(),
 });
 
 export const verifyOtpSchema = z.object({
@@ -43,9 +44,65 @@ export const completeRegistrationSchema = z.object({
   preferredCategory: z
     .enum(['student', 'artist', 'business', 'general'])
     .optional(),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters long')
+    .max(128, 'Password must be under 128 characters')
+    .optional(),
 });
+
+export const customerResetPasswordSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Email address is required')
+    .email('Please enter a valid email address')
+    .max(254, 'Email address is too long'),
+  resetToken: z.string().trim().min(32, 'Invalid or expired reset token'),
+  newPassword: z
+    .string()
+    .min(8, 'New password must be at least 8 characters long')
+    .max(128, 'New password must be under 128 characters'),
+});
+
+export type CustomerResetPasswordInput = z.infer<typeof customerResetPasswordSchema>;
 
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RequestOtpInput = z.infer<typeof requestOtpSchema>;
 export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
 export type CompleteRegistrationInput = z.infer<typeof completeRegistrationSchema>;
+
+const phoneField = z
+  .string()
+  .trim()
+  .min(10, 'Please enter a valid 10-digit mobile number')
+  .max(20, 'Mobile number is too long')
+  .regex(
+    /^(\+?[1-9]\d{7,14}|0?[6-9]\d{9}|91[6-9]\d{9}|[\d\s\-()+]{10,20})$/,
+    'Please enter a valid registered mobile number'
+  );
+
+export const adminRequestOtpSchema = z.object({
+  phone: phoneField,
+});
+
+export const adminVerifyOtpSchema = z.object({
+  phone: phoneField,
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Verification code must be exactly 6 digits'),
+});
+
+export const adminResetPasswordSchema = z.object({
+  phone: phoneField,
+  resetToken: z.string().trim().min(32, 'Invalid or expired reset token'),
+  newPassword: z
+    .string()
+    .min(8, 'New password must be at least 8 characters long')
+    .max(128, 'New password must be under 128 characters'),
+});
+
+export type AdminRequestOtpInput = z.infer<typeof adminRequestOtpSchema>;
+export type AdminVerifyOtpInput = z.infer<typeof adminVerifyOtpSchema>;
+export type AdminResetPasswordInput = z.infer<typeof adminResetPasswordSchema>;
