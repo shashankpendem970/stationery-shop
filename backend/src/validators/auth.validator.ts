@@ -106,3 +106,33 @@ export const adminResetPasswordSchema = z.object({
 export type AdminRequestOtpInput = z.infer<typeof adminRequestOtpSchema>;
 export type AdminVerifyOtpInput = z.infer<typeof adminVerifyOtpSchema>;
 export type AdminResetPasswordInput = z.infer<typeof adminResetPasswordSchema>;
+
+export const createAdminSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Admin name must be at least 2 characters')
+    .max(120, 'Admin name must be under 120 characters'),
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Email address is required')
+    .email('Please enter a valid email address')
+    .max(254, 'Email address is too long'),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters long')
+    .max(128, 'Password must be under 128 characters'),
+});
+
+export const adminResendEmailOtpSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Email address is required')
+    .email('Please enter a valid email address')
+    .max(254, 'Email address is too long'),
+});
+
+export type CreateAdminInput = z.infer<typeof createAdminSchema>;
+export type AdminResendEmailOtpInput = z.infer<typeof adminResendEmailOtpSchema>;

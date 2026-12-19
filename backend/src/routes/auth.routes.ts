@@ -14,6 +14,9 @@ import {
   customerForgotPasswordRequestOtp,
   customerForgotPasswordVerifyOtp,
   customerResetPassword,
+  createAdminAccount,
+  verifyAdminEmailOtp,
+  resendAdminEmailOtp,
 } from '../controllers/auth.controller';
 import {
   loginRateLimiter,
@@ -32,8 +35,10 @@ import {
   adminVerifyOtpSchema,
   adminResetPasswordSchema,
   customerResetPasswordSchema,
+  createAdminSchema,
+  adminResendEmailOtpSchema,
 } from '../validators/auth.validator';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requireRole } from '../middleware/auth';
 
 const router = Router();
 
@@ -109,6 +114,32 @@ router.post(
   phoneOtpVerifyRateLimiter,
   validateBody(adminResetPasswordSchema),
   adminResetPassword
+);
+
+// Admin Account Creation & Email OTP Verification (restricted to existing ADMINs)
+router.post(
+  '/admin/create',
+  requireAuth,
+  requireRole('ADMIN'),
+  otpRequestRateLimiter,
+  validateBody(createAdminSchema),
+  createAdminAccount
+);
+router.post(
+  '/admin/verify-email-otp',
+  requireAuth,
+  requireRole('ADMIN'),
+  otpVerifyRateLimiter,
+  validateBody(verifyOtpSchema),
+  verifyAdminEmailOtp
+);
+router.post(
+  '/admin/resend-otp',
+  requireAuth,
+  requireRole('ADMIN'),
+  otpRequestRateLimiter,
+  validateBody(adminResendEmailOtpSchema),
+  resendAdminEmailOtp
 );
 
 export default router;

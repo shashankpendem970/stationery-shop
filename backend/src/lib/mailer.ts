@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer';
 import { env } from '../config/env';
 import { AppError } from '../middleware/errorHandler';
 
-export type EmailOtpPurpose = 'REGISTRATION' | 'PASSWORD_RESET' | 'LOGIN';
+export type EmailOtpPurpose = 'REGISTRATION' | 'PASSWORD_RESET' | 'LOGIN' | 'ADMIN_CREATION';
 
 const BREVO_EMAIL_ENDPOINT = 'https://api.brevo.com/v3/smtp/email';
 
@@ -55,13 +55,18 @@ function getBrevoSender(): { name: string; email: string } {
 
 function buildOtpEmailContent(otp: string, purpose: EmailOtpPurpose) {
   const isReset = purpose === 'PASSWORD_RESET';
+  const isAdminCreation = purpose === 'ADMIN_CREATION';
   const subject = isReset
     ? 'Maa Tarini Stationery – Password Reset OTP'
-    : 'Your Maa Tarini Stationery Verification Code';
+    : isAdminCreation
+      ? 'Maa Tarini Stationery – Admin Account Verification Code'
+      : 'Your Maa Tarini Stationery Verification Code';
 
   const headingText = isReset
     ? 'Use the 6-digit verification code below to reset your customer account password:'
-    : 'Use the 6-digit verification code below to verify your email address:';
+    : isAdminCreation
+      ? 'Use the 6-digit verification code below to verify and activate your administrator account:'
+      : 'Use the 6-digit verification code below to verify your email address:';
 
   const text = [
     'Maa Tarini Stationery & Book House',

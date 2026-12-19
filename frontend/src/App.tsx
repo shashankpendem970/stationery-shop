@@ -22,6 +22,10 @@ import { OrdersPage } from './pages/store/OrdersPage';
 import { AboutPage } from './pages/store/AboutPage';
 import { ContactPage } from './pages/store/ContactPage';
 import { PricingPage } from './pages/store/PricingPage';
+import { DisclaimerPage } from './pages/store/DisclaimerPage';
+import { PrivacyPolicyPage } from './pages/store/PrivacyPolicyPage';
+import { TermsAndConditionsPage } from './pages/store/TermsAndConditionsPage';
+import { RefundCancellationPolicyPage } from './pages/store/RefundCancellationPolicyPage';
 
 // Admin Pages
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
@@ -138,6 +142,10 @@ export function App() {
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/pricing" element={<PricingPage />} />
+                <Route path="/disclaimer" element={<DisclaimerPage />} />
+                <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+                <Route path="/terms-and-conditions" element={<TermsAndConditionsPage />} />
+                <Route path="/refund-cancellation-policy" element={<RefundCancellationPolicyPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
 

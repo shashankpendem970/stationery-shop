@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { Link } from 'react-router-dom';
 import {
   MapPin,
   Phone,
@@ -8,19 +9,17 @@ import {
   ShieldCheck,
   FileText,
   RotateCcw,
+  AlertCircle,
 } from 'lucide-react';
 import { SHOP_CONTACT, buildWhatsAppUrl } from '../../data/assistedServices';
 import { BUSINESS_TAGLINE } from '../../data/businessInfo';
 import { BrandLogo } from './BrandLogo';
-import { LegalPolicyModal, type LegalDocKey } from './LegalPolicyModal';
 
 const GOOGLE_MAPS_URL = 'https://share.google/pXV6b5kSFfxvo5ix6';
 const SHOP_ADDRESS =
   'Kandlakoya Road, Medchal, Kandlakoya, Hyderabad, Telangana – 501401, India';
 
 export const Footer: React.FC = () => {
-  const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocKey | null>(null);
-
   return (
     <footer className="bg-[#061D40] text-slate-300 pt-10 sm:pt-12 pb-8 border-t border-[#F4B942]/30">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
@@ -87,34 +86,40 @@ export const Footer: React.FC = () => {
             </h4>
             <ul className="space-y-2.5 text-xs sm:text-sm">
               <li>
-                <button
-                  type="button"
-                  onClick={() => setActiveLegalDoc('privacy')}
-                  className="group inline-flex items-center gap-2.5 text-slate-300 hover:text-[#F4B942] transition-all duration-200 hover:translate-x-0.5 py-0.5 cursor-pointer text-left"
+                <Link
+                  to="/privacy-policy"
+                  className="group inline-flex items-center gap-2.5 text-slate-300 hover:text-[#F4B942] transition-all duration-200 hover:translate-x-0.5 py-0.5 text-left"
                 >
                   <ShieldCheck className="w-4 h-4 text-[#F4B942] shrink-0 transition-transform duration-200 group-hover:scale-110" />
                   <span>Privacy Policy</span>
-                </button>
+                </Link>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => setActiveLegalDoc('terms')}
-                  className="group inline-flex items-center gap-2.5 text-slate-300 hover:text-[#F4B942] transition-all duration-200 hover:translate-x-0.5 py-0.5 cursor-pointer text-left"
+                <Link
+                  to="/terms-and-conditions"
+                  className="group inline-flex items-center gap-2.5 text-slate-300 hover:text-[#F4B942] transition-all duration-200 hover:translate-x-0.5 py-0.5 text-left"
                 >
                   <FileText className="w-4 h-4 text-[#F4B942] shrink-0 transition-transform duration-200 group-hover:scale-110" />
                   <span>Terms &amp; Conditions</span>
-                </button>
+                </Link>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => setActiveLegalDoc('refund')}
-                  className="group inline-flex items-center gap-2.5 text-slate-300 hover:text-[#F4B942] transition-all duration-200 hover:translate-x-0.5 py-0.5 cursor-pointer text-left"
+                <Link
+                  to="/refund-cancellation-policy"
+                  className="group inline-flex items-center gap-2.5 text-slate-300 hover:text-[#F4B942] transition-all duration-200 hover:translate-x-0.5 py-0.5 text-left"
                 >
                   <RotateCcw className="w-4 h-4 text-[#F4B942] shrink-0 transition-transform duration-200 group-hover:scale-110" />
                   <span>Refund &amp; Cancellation Policy</span>
-                </button>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/disclaimer"
+                  className="group inline-flex items-center gap-2.5 text-slate-300 hover:text-[#F4B942] transition-all duration-200 hover:translate-x-0.5 py-0.5 text-left"
+                >
+                  <AlertCircle className="w-4 h-4 text-[#F4B942] shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                  <span>Disclaimer</span>
+                </Link>
               </li>
             </ul>
           </div>
@@ -173,12 +178,6 @@ export const Footer: React.FC = () => {
           </p>
         </div>
       </div>
-
-      {/* Legal Policy Modal */}
-      <LegalPolicyModal
-        docKey={activeLegalDoc}
-        onClose={() => setActiveLegalDoc(null)}
-      />
     </footer>
   );
 };

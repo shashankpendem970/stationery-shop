@@ -33,6 +33,8 @@ import {
   AdminVerifyOtpInput,
   AdminResetPasswordInput,
   CustomerResetPasswordInput,
+  CreateAdminInput,
+  AdminResendEmailOtpInput,
 } from '../validators/auth.validator';
 import { SESSION_COOKIE_NAME, CSRF_COOKIE_NAME } from '../middleware/auth';
 
@@ -1299,6 +1301,263 @@ export async function customerResetPassword(
     return res.status(200).json({
       success: true,
       message: 'Password reset successfully. You can now sign in with your new password.',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Create a new ADMIN account (restricted to existing authenticated ADMINs).
+ * Account is created with isActive=false until verified via Email OTP sent through Brevo.
+ */
+export async function createAdminAccount(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { name, email, password } = req.body as CreateAdminInput;
+    const normalized = normalizeEmail(email);
+    const trimmedName = name.trim();
+    const now = new Date();
+
+    const existingUser = await prisma.user.findUnique({
+      where: { email: normalized },
+      select: { id: true, role: true, isActive: true },
+    });
+
+    if (existingUser) {
+      if (existingUser.isActive || existingUser.role !== 'ADMIN') {
+        throw new AppError(
+          'An account with this email address already exists.',
+          409,
+          'EMAIL_ALREADY_EXISTS'
+        );
+      }
+      // Pending unverified ADMIN account exists: check cooldown before resending
+      const latestChallenge = await prisma.emailOtpChallenge.findFirst({
+        where: { email: normalized },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (
+        latestChallenge &&
+        now.getTime() - latestChallenge.createdAt.getTime() < OTP_RESEND_COOLDOWN_MS
+      ) {
+        const waitSeconds = Math.ceil(
+          (OTP_RESEND_COOLDOWN_MS - (now.getTime() - latestChallenge.createdAt.getTime())) / 1000
+        );
+        throw new AppError(
+          `Please wait ${waitSeconds} seconds before requesting another verification code.`,
+          429,
+          'OTP_COOLDOWN'
+        );
+      }
+    }
+
+    const passwordHash = await hashPassword(password);
+    const otp = generateNumericOtp();
+    const otpHash = hashOtp(normalized, otp);
+    const expiresAt = new Date(now.getTime() + OTP_EXPIRY_MS);
+
+    await prisma.$transaction(async (tx) => {
+      if (existingUser) {
+        await tx.user.update({
+          where: { id: existingUser.id },
+          data: { name: trimmedName, passwordHash, isActive: false },
+        });
+      } else {
+        await tx.user.create({
+          data: {
+            name: trimmedName,
+            email: normalized,
+            passwordHash,
+            role: 'ADMIN',
+            isActive: false,
+          },
+        });
+      }
+
+      await tx.emailOtpChallenge.create({
+        data: {
+          email: normalized,
+          otpHash,
+          expiresAt,
+        },
+      });
+    });
+
+    await sendEmailOtp(normalized, otp, 'ADMIN_CREATION');
+
+    return res.status(201).json({
+      success: true,
+      message: 'Admin account created. A 6-digit verification code has been sent to the email address.',
+      data: {
+        email: normalized,
+        expiresInSeconds: Math.floor(OTP_EXPIRY_MS / 1000),
+        resendCooldownSeconds: Math.floor(OTP_RESEND_COOLDOWN_MS / 1000),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Verify Email OTP for a pending ADMIN account and activate it.
+ */
+export async function verifyAdminEmailOtp(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { email, otp } = req.body as VerifyOtpInput;
+    const normalized = normalizeEmail(email);
+    const now = new Date();
+
+    const adminUser = await prisma.user.findUnique({
+      where: { email: normalized },
+      select: { id: true, name: true, email: true, role: true, isActive: true },
+    });
+
+    if (!adminUser || adminUser.role !== 'ADMIN') {
+      throw new AppError('Pending admin account not found for this email.', 404, 'ADMIN_NOT_FOUND');
+    }
+
+    if (adminUser.isActive) {
+      throw new AppError('This admin account is already verified and active.', 400, 'ALREADY_VERIFIED');
+    }
+
+    const challenge = await prisma.emailOtpChallenge.findFirst({
+      where: {
+        email: normalized,
+        consumedAt: null,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!challenge) {
+      throw new AppError(
+        'No active verification code found. Please request a new code.',
+        400,
+        'OTP_NOT_FOUND'
+      );
+    }
+
+    if (challenge.expiresAt <= now) {
+      throw new AppError(
+        'Verification code has expired. Please request a new code.',
+        400,
+        'OTP_EXPIRED'
+      );
+    }
+
+    if (challenge.attempts >= OTP_MAX_ATTEMPTS) {
+      throw new AppError(
+        'Too many incorrect attempts. Please request a new verification code.',
+        429,
+        'OTP_MAX_ATTEMPTS'
+      );
+    }
+
+    const isValid = verifyOtpHash(normalized, otp, challenge.otpHash);
+    if (!isValid) {
+      const updated = await prisma.emailOtpChallenge.update({
+        where: { id: challenge.id },
+        data: { attempts: { increment: 1 } },
+        select: { attempts: true },
+      });
+      const remaining = Math.max(0, OTP_MAX_ATTEMPTS - updated.attempts);
+      throw new AppError(
+        remaining > 0
+          ? `Invalid verification code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`
+          : 'Too many incorrect attempts. Please request a new verification code.',
+        400,
+        'INVALID_OTP'
+      );
+    }
+
+    const activatedAdmin = await prisma.$transaction(async (tx) => {
+      await tx.emailOtpChallenge.update({
+        where: { id: challenge.id },
+        data: { consumedAt: now },
+      });
+
+      return tx.user.update({
+        where: { id: adminUser.id },
+        data: { isActive: true },
+        select: { id: true, name: true, email: true, role: true, isActive: true },
+      });
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Admin email verified and account activated successfully.',
+      data: {
+        user: activatedAdmin,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Resend Email OTP for a pending unverified ADMIN account with cooldown.
+ */
+export async function resendAdminEmailOtp(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { email } = req.body as AdminResendEmailOtpInput;
+    const normalized = normalizeEmail(email);
+    const now = new Date();
+
+    const adminUser = await prisma.user.findUnique({
+      where: { email: normalized },
+      select: { id: true, role: true, isActive: true },
+    });
+
+    if (!adminUser || adminUser.role !== 'ADMIN') {
+      throw new AppError('Pending admin account not found for this email.', 404, 'ADMIN_NOT_FOUND');
+    }
+
+    if (adminUser.isActive) {
+      throw new AppError('This admin account is already verified and active.', 400, 'ALREADY_VERIFIED');
+    }
+
+    const latestChallenge = await prisma.emailOtpChallenge.findFirst({
+      where: { email: normalized },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (
+      latestChallenge &&
+      now.getTime() - latestChallenge.createdAt.getTime() < OTP_RESEND_COOLDOWN_MS
+    ) {
+      const waitSeconds = Math.ceil(
+        (OTP_RESEND_COOLDOWN_MS - (now.getTime() - latestChallenge.createdAt.getTime())) / 1000
+      );
+      throw new AppError(
+        `Please wait ${waitSeconds} seconds before requesting another verification code.`,
+        429,
+        'OTP_COOLDOWN'
+      );
+    }
+
+    const otp = generateNumericOtp();
+    const otpHash = hashOtp(normalized, otp);
+    const expiresAt = new Date(now.getTime() + OTP_EXPIRY_MS);
+
+    await prisma.emailOtpChallenge.create({
+      data: {
+        email: normalized,
+        otpHash,
+        expiresAt,
+      },
+    });
+
+    await sendEmailOtp(normalized, otp, 'ADMIN_CREATION');
+
+    return res.status(200).json({
+      success: true,
+      message: 'Verification code resent to admin email.',
+      data: {
+        email: normalized,
+        expiresInSeconds: Math.floor(OTP_EXPIRY_MS / 1000),
+        resendCooldownSeconds: Math.floor(OTP_RESEND_COOLDOWN_MS / 1000),
+      },
     });
   } catch (err) {
     next(err);
