@@ -87,9 +87,6 @@ export const AccountPage: React.FC = () => {
                 <span>{user.phone}</span>
               </p>
             )}
-            <span className="inline-block text-[10px] font-mono uppercase bg-[#EFF6FF] text-[#173B68] border border-[#DBEAFE] px-2 py-0.5 rounded">
-              Role: {user.role}
-            </span>
           </div>
         </div>
 

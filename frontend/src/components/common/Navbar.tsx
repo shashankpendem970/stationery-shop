@@ -269,9 +269,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <div className="px-4 py-2 border-b border-[#DFE6F0]">
                           <p className="font-semibold text-[#142B4D] truncate">{user?.name}</p>
                           <p className="text-xs text-[#5B6E8C] truncate">{user?.email}</p>
-                          <span className="inline-block mt-1 text-[10px] font-mono uppercase bg-[#F5F7FB] text-[#082B59] border border-[#DFE6F0] px-1.5 py-0.5 rounded">
-                            Role: {user?.role}
-                          </span>
+                          {user?.role && user.role !== 'CUSTOMER' && (
+                            <span className="inline-block mt-1 text-[10px] font-mono uppercase bg-[#F5F7FB] text-[#082B59] border border-[#DFE6F0] px-1.5 py-0.5 rounded">
+                              Role: {user.role}
+                            </span>
+                          )}
                         </div>
                         <Link
                           to="/account"
