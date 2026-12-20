@@ -25,7 +25,8 @@ export const createOrderSchema = z.object({
         imageUrl: z.string().optional().nullable(),
       })
     )
-    .min(1, 'At least one item is required to place an order'),
+    .min(1, 'At least one item is required to place an order')
+    .max(100, 'An order cannot contain more than 100 items'),
 });
 
 export async function createOrder(req: Request, res: Response, next: NextFunction) {
