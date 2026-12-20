@@ -11,6 +11,9 @@ import apiV1Routes from './routes';
 
 export const app = express();
 
+// Trust first reverse proxy (Render) for accurate client IP & rate limiting
+app.set('trust proxy', 1);
+
 // Security headers with cross-origin asset allowance
 app.use(
   helmet({
@@ -18,8 +21,29 @@ app.use(
   })
 );
 
-// Explicit CORS configuration for frontend
-const allowedOrigins = [env.CORS_ORIGIN, 'http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:5174', 'http://127.0.0.1:5174'];
+// Explicit CORS configuration for frontend (supports comma-separated origins)
+const parsedEnvOrigins = env.CORS_ORIGIN.split(',')
+  .map((o) => o.trim())
+  .filter((o) => {
+    if (!o || o === '*') return false;
+    try {
+      const parsed = new URL(o);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  })
+  .map((o) => new URL(o).origin);
+
+const allowedOrigins = Array.from(
+  new Set([
+    ...parsedEnvOrigins,
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost:5174',
+    'http://127.0.0.1:5174',
+  ])
+);
 app.use(
   cors({
     origin: (origin, callback) => {

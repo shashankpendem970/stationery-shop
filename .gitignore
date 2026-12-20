@@ -27,8 +27,10 @@ dist-ssr
 # Environment files and credentials
 .env
 .env.local
+.env.test
 .env.*.local
 backend/.env
+backend/.env.test
 frontend/.env
 *.pem
 *.key
@@ -38,3 +40,4 @@ postgres_data
 postgres_stationery
 backups/
 backend/storage/
+.neon

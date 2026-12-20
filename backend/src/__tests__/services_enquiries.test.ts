@@ -14,6 +14,20 @@ let testServiceId: string;
 let testServiceSlug: string;
 let newServiceId: string;
 let testEnquiryId: string;
+const seededServiceIds: string[] = [];
+const seededCategoryIds: string[] = [];
+
+const TEST_SERVICE_CATEGORIES = [
+  { name: 'Stamps & Seals', slug: 'stamps-seals', description: 'Custom rubber stamps, self-inking stamps, and seals' },
+  { name: 'Printing Services', slug: 'printing-services', description: 'Document printing, color xerox, and project printing' },
+  { name: 'Binding Services', slug: 'binding-services', description: 'Spiral binding, wire-o, soft cover, and hardbound thesis binding' },
+];
+
+const TEST_SERVICES_SPEC: Array<{ slug: string; count: number; firstSpecial?: { name: string; slug: string } }> = [
+  { slug: 'stamps-seals', count: 11 },
+  { slug: 'printing-services', count: 14 },
+  { slug: 'binding-services', count: 5, firstSpecial: { name: 'Spiral Binding (Plastic Coil)', slug: 'spiral-binding-plastic-coil' } },
+];
 
 beforeAll(async () => {
   // Ensure admin user exists
@@ -64,6 +78,42 @@ beforeAll(async () => {
   customerCookie = (Array.isArray(custCookies) ? custCookies : [custCookies]).join('; ');
   customerCsrfToken = custLoginRes.body.data.csrfToken;
 
+  // Ensure reproducible 3 service categories and 30 services inside stationery_shop_test
+  const categoryMap = new Map<string, string>();
+  for (const cat of TEST_SERVICE_CATEGORIES) {
+    const existingCat = await prisma.serviceCategory.findUnique({ where: { slug: cat.slug } });
+    if (existingCat) {
+      categoryMap.set(cat.slug, existingCat.id);
+    } else {
+      const createdCat = await prisma.serviceCategory.create({ data: cat });
+      seededCategoryIds.push(createdCat.id);
+      categoryMap.set(cat.slug, createdCat.id);
+    }
+  }
+
+  for (const spec of TEST_SERVICES_SPEC) {
+    const catId = categoryMap.get(spec.slug)!;
+    const existingCount = await prisma.service.count({ where: { serviceCategoryId: catId } });
+    for (let i = existingCount + 1; i <= spec.count; i++) {
+      const useSpecial = i === 1 && spec.firstSpecial;
+      const svcSlug = useSpecial ? spec.firstSpecial!.slug : `test-${spec.slug}-${i}`;
+      const svcName = useSpecial ? spec.firstSpecial!.name : `Test ${spec.slug} Service ${i}`;
+      const existingSvc = await prisma.service.findUnique({ where: { slug: svcSlug } });
+      if (!existingSvc) {
+        const createdSvc = await prisma.service.create({
+          data: {
+            name: svcName,
+            slug: svcSlug,
+            description: `Reproducible test fixture for ${svcName}`,
+            serviceCategoryId: catId,
+            isActive: true,
+          },
+        });
+        seededServiceIds.push(createdSvc.id);
+      }
+    }
+  }
+
   // Retrieve an existing service category (e.g. Stamps & Seals)
   const category = await prisma.serviceCategory.findFirst({
     where: { slug: 'stamps-seals' },
@@ -83,12 +133,21 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  // Clean up any test records created
+  // Clean up only test records created during this run
   if (testEnquiryId) {
     await prisma.serviceEnquiry.deleteMany({ where: { id: testEnquiryId } });
   }
+  await prisma.serviceEnquiry.deleteMany({
+    where: { customerEmail: { in: ['cust1@example.in', 'cust2@example.in'] } },
+  });
   if (newServiceId) {
     await prisma.service.deleteMany({ where: { id: newServiceId } });
+  }
+  if (seededServiceIds.length > 0) {
+    await prisma.service.deleteMany({ where: { id: { in: seededServiceIds } } });
+  }
+  if (seededCategoryIds.length > 0) {
+    await prisma.serviceCategory.deleteMany({ where: { id: { in: seededCategoryIds } } });
   }
   await prisma.$disconnect();
 });

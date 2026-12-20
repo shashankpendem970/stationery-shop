@@ -43,7 +43,7 @@ const isProd = process.env.NODE_ENV === 'production';
 const sessionCookieOptions = {
   httpOnly: true,
   secure: isProd,
-  sameSite: 'lax' as const,
+  sameSite: isProd ? ('none' as const) : ('lax' as const),
   path: '/',
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
 };
@@ -51,7 +51,7 @@ const sessionCookieOptions = {
 const csrfCookieOptions = {
   httpOnly: false, // Must be readable by client JS to attach to state-changing requests
   secure: isProd,
-  sameSite: 'lax' as const,
+  sameSite: isProd ? ('none' as const) : ('lax' as const),
   path: '/',
   maxAge: 7 * 24 * 60 * 60 * 1000,
 };
@@ -537,8 +537,18 @@ export async function completeRegistration(
 
 export async function logout(req: Request, res: Response, next: NextFunction) {
   try {
-    res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
-    res.clearCookie(CSRF_COOKIE_NAME, { path: '/' });
+    res.clearCookie(SESSION_COOKIE_NAME, {
+      httpOnly: sessionCookieOptions.httpOnly,
+      secure: sessionCookieOptions.secure,
+      sameSite: sessionCookieOptions.sameSite,
+      path: sessionCookieOptions.path,
+    });
+    res.clearCookie(CSRF_COOKIE_NAME, {
+      httpOnly: csrfCookieOptions.httpOnly,
+      secure: csrfCookieOptions.secure,
+      sameSite: csrfCookieOptions.sameSite,
+      path: csrfCookieOptions.path,
+    });
 
     return res.status(200).json({
       success: true,
