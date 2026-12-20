@@ -20,6 +20,15 @@ import type {
  */
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api/v1';
+const BACKEND_ORIGIN = BASE_URL.replace(/\/api\/v1\/?$/, '');
+
+export function resolveBackendAssetUrl(assetPath: string): string {
+  if (/^https?:\/\//i.test(assetPath)) {
+    return assetPath;
+  }
+  const normalizedPath = assetPath.startsWith('/') ? assetPath : `/${assetPath}`;
+  return `${BACKEND_ORIGIN}${normalizedPath}`;
+}
 
 export class ApiError extends Error {
   public readonly status: number;

@@ -21,7 +21,7 @@ import type {
   ServiceEnquiry,
   ServiceEnquiryStatus,
 } from '../../types';
-import { servicesApi, enquiriesApi, ApiError } from '../../api/client';
+import { servicesApi, enquiriesApi, ApiError, resolveBackendAssetUrl } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { Button } from '../../components/common/Button';
 import { EmptyState } from '../../components/common/StateView';
@@ -624,7 +624,7 @@ export const AdminServicesPage: React.FC = () => {
                           <p className="line-clamp-2 text-slate-600 text-[11px]">{enq.requirements}</p>
                           {enq.attachmentUrl && (
                             <a
-                              href={enq.attachmentUrl.startsWith('http') ? enq.attachmentUrl : `http://localhost:5001${enq.attachmentUrl}`}
+                              href={resolveBackendAssetUrl(enq.attachmentUrl)}
                               target="_blank"
                               rel="noreferrer"
                               className="inline-flex items-center gap-1 text-[11px] text-indigo-600 hover:text-indigo-800 font-medium mt-1"
@@ -830,7 +830,7 @@ export const AdminServicesPage: React.FC = () => {
                 {selectedEnquiry.attachmentUrl && (
                   <div className="pt-1">
                     <a
-                      href={selectedEnquiry.attachmentUrl.startsWith('http') ? selectedEnquiry.attachmentUrl : `http://localhost:5001${selectedEnquiry.attachmentUrl}`}
+                      href={resolveBackendAssetUrl(selectedEnquiry.attachmentUrl)}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 font-semibold text-xs hover:bg-indigo-100 transition-colors"
