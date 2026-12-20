@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Package, 
@@ -8,8 +8,12 @@ import {
   ShoppingCart, 
   Printer,
   Receipt, 
-  BarChart3, 
+  BarChart3,
+  Users,
+  ShieldCheck,
+  Settings,
   ArrowLeft,
+  LogOut,
   X
 } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
@@ -21,7 +25,8 @@ interface AdminSidebarProps {
 }
 
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) => {
-  const { isAdmin } = useAuth();
+  const { isAdmin, logout } = useAuth();
+  const navigate = useNavigate();
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -44,7 +49,10 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
     { to: '/admin/inventory', label: 'Stock & Inventory', icon: Boxes, badge: '2 Low', adminOnly: true },
     { to: '/admin/orders', label: 'Customer Orders', icon: ShoppingCart, badge: '3', adminOnly: false },
     { to: '/admin/pos', label: 'POS & Billing', icon: Receipt, adminOnly: false },
+    { to: '/admin/customers', label: 'Customers', icon: Users, adminOnly: true },
+    { to: '/admin/staff', label: 'Staff & Roles', icon: ShieldCheck, adminOnly: true },
     { to: '/admin/reports', label: 'Reports & Analytics', icon: BarChart3, adminOnly: true },
+    { to: '/admin/settings', label: 'Settings', icon: Settings, adminOnly: true },
   ];
   const navItems = allNavItems.filter((item) => isAdmin || !item.adminOnly);
 
@@ -144,15 +152,28 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
           })}
         </nav>
 
-        {/* Back to Customer Storefront Button */}
-        <div className="p-4 border-t border-[#1E3A63]">
+        {/* Back to Customer Storefront & Logout */}
+        <div className="p-4 border-t border-[#1E3A63] space-y-2">
           <Link
             to="/"
+            onClick={onClose}
             className="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-medium border border-white/15 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Switch to Customer Store</span>
           </Link>
+          <button
+            type="button"
+            onClick={async () => {
+              onClose();
+              await logout();
+              navigate('/admin/login', { replace: true });
+            }}
+            className="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-lg text-rose-200 hover:bg-rose-500/20 hover:text-white text-xs font-medium transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Sign Out</span>
+          </button>
         </div>
       </aside>
     </>

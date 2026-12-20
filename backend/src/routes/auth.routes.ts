@@ -6,6 +6,9 @@ import {
   completeRegistration,
   logout,
   getMe,
+  getProfile,
+  updateProfile,
+  changePassword,
   adminRequestOtp,
   adminVerifyOtp,
   adminForgotPasswordRequestOtp,
@@ -37,6 +40,8 @@ import {
   customerResetPasswordSchema,
   createAdminSchema,
   adminResendEmailOtpSchema,
+  updateProfileSchema,
+  changePasswordSchema,
 } from '../validators/auth.validator';
 import { requireAuth, requireRole } from '../middleware/auth';
 
@@ -63,6 +68,9 @@ router.post(
 );
 router.post('/logout', logout);
 router.get('/me', requireAuth, getMe);
+router.get('/profile', requireAuth, getProfile);
+router.patch('/profile', requireAuth, validateBody(updateProfileSchema), updateProfile);
+router.post('/change-password', requireAuth, validateBody(changePasswordSchema), changePassword);
 
 // Customer Email OTP Password Reset
 router.post(

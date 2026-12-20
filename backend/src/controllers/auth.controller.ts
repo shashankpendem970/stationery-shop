@@ -580,6 +580,207 @@ export async function getMe(req: Request, res: Response, next: NextFunction) {
   }
 }
 
+export async function getProfile(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) {
+      throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
+    }
+
+    const dbUser = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        createdAt: true,
+        customer: {
+          select: {
+            street: true,
+            city: true,
+            state: true,
+            pincode: true,
+          },
+        },
+      },
+    });
+
+    if (!dbUser) {
+      throw new AppError('Account not found.', 404, 'NOT_FOUND');
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        id: dbUser.id,
+        name: dbUser.name,
+        email: dbUser.email,
+        phone: dbUser.phone || '',
+        createdAt: dbUser.createdAt,
+        address: {
+          street: dbUser.customer?.street || '',
+          city: dbUser.customer?.city || '',
+          state: dbUser.customer?.state || '',
+          pincode: dbUser.customer?.pincode || '',
+        },
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateProfile(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) {
+      throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
+    }
+
+    const body = req.body as {
+      name?: string;
+      phone?: string | null;
+      street?: string | null;
+      city?: string | null;
+      state?: string | null;
+      pincode?: string | null;
+    };
+
+    const userId = req.user.userId;
+    const normalizedPhone = body.phone !== undefined ? (body.phone?.trim() || null) : undefined;
+
+    if (normalizedPhone) {
+      const existingWithPhone = await prisma.user.findFirst({
+        where: { phone: normalizedPhone, NOT: { id: userId } },
+        select: { id: true },
+      });
+      if (existingWithPhone) {
+        throw new AppError('This phone number is already linked to another account.', 409, 'CONFLICT');
+      }
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.update({
+        where: { id: userId },
+        data: {
+          ...(body.name !== undefined ? { name: body.name.trim() } : {}),
+          ...(normalizedPhone !== undefined ? { phone: normalizedPhone } : {}),
+        },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          createdAt: true,
+        },
+      });
+
+      const hasAddressUpdate =
+        body.street !== undefined ||
+        body.city !== undefined ||
+        body.state !== undefined ||
+        body.pincode !== undefined ||
+        body.name !== undefined ||
+        normalizedPhone !== undefined;
+
+      let address = { street: '', city: '', state: '', pincode: '' };
+
+      if (hasAddressUpdate) {
+        const customer = await tx.customer.upsert({
+          where: { email: user.email.toLowerCase() },
+          update: {
+            name: user.name,
+            phone: user.phone,
+            userId: user.id,
+            ...(body.street !== undefined ? { street: body.street?.trim() || null } : {}),
+            ...(body.city !== undefined ? { city: body.city?.trim() || null } : {}),
+            ...(body.state !== undefined ? { state: body.state?.trim() || null } : {}),
+            ...(body.pincode !== undefined ? { pincode: body.pincode?.trim() || null } : {}),
+          },
+          create: {
+            name: user.name,
+            email: user.email.toLowerCase(),
+            phone: user.phone,
+            userId: user.id,
+            street: body.street?.trim() || null,
+            city: body.city?.trim() || null,
+            state: body.state?.trim() || null,
+            pincode: body.pincode?.trim() || null,
+          },
+          select: {
+            street: true,
+            city: true,
+            state: true,
+            pincode: true,
+          },
+        });
+        address = {
+          street: customer.street || '',
+          city: customer.city || '',
+          state: customer.state || '',
+          pincode: customer.pincode || '',
+        };
+      }
+
+      return { user, address };
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully.',
+      data: {
+        id: updated.user.id,
+        name: updated.user.name,
+        email: updated.user.email,
+        phone: updated.user.phone || '',
+        createdAt: updated.user.createdAt,
+        address: updated.address,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function changePassword(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) {
+      throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
+    }
+
+    const { currentPassword, newPassword } = req.body as {
+      currentPassword: string;
+      newPassword: string;
+    };
+
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      select: { id: true, passwordHash: true },
+    });
+
+    if (!user || !user.passwordHash) {
+      throw new AppError('Password login is not configured for this account.', 400, 'BAD_REQUEST');
+    }
+
+    const valid = await comparePassword(currentPassword, user.passwordHash);
+    if (!valid) {
+      throw new AppError('Current password is incorrect.', 401, 'INVALID_CREDENTIALS');
+    }
+
+    const newHash = await hashPassword(newPassword);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: newHash },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Password updated successfully.',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 const STAFF_ROLES: Role[] = [Role.ADMIN, Role.CASHIER];
 
 async function issueMobileOtpChallenge(

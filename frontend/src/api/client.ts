@@ -377,6 +377,78 @@ export const authApi = {
     }
     return res.data;
   },
+
+  getProfile: async () => {
+    const res = await request<{
+      success: boolean;
+      data: {
+        id: string;
+        name: string;
+        email: string;
+        phone: string;
+        createdAt: string;
+        address: {
+          street: string;
+          city: string;
+          state: string;
+          pincode: string;
+        };
+      };
+    }>('/auth/profile');
+    return res.data;
+  },
+
+  updateProfile: async (payload: {
+    name?: string;
+    phone?: string | null;
+    street?: string | null;
+    city?: string | null;
+    state?: string | null;
+    pincode?: string | null;
+  }) => {
+    const res = await request<{
+      success: boolean;
+      message: string;
+      data: {
+        id: string;
+        name: string;
+        email: string;
+        phone: string;
+        createdAt: string;
+        address: {
+          street: string;
+          city: string;
+          state: string;
+          pincode: string;
+        };
+      };
+    }>('/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+    return res;
+  },
+
+  changePassword: async (payload: { currentPassword: string; newPassword: string }) => {
+    return request<{ success: boolean; message: string }>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  createAdminAccount: async (payload: { name: string; email: string; password: string }) => {
+    return request<{ success: boolean; message: string }>('/auth/admin/create', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  verifyAdminEmailOtp: async (payload: { email: string; otp: string }) => {
+    return request<{ success: boolean; message: string }>('/auth/admin/verify-email-otp', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
 };
 
 // -------------------------------------------------------------
@@ -1072,6 +1144,14 @@ export interface CustomerOrderRecord {
   id: string;
   orderNumber: string;
   customerName: string;
+  customerEmail?: string;
+  customerPhone?: string;
+  shippingStreet?: string;
+  shippingCity?: string;
+  shippingState?: string;
+  shippingPincode?: string;
+  shippingLandmark?: string | null;
+  notes?: string | null;
   total: number;
   subtotal: number;
   tax: number;
@@ -1080,9 +1160,11 @@ export interface CustomerOrderRecord {
   paymentStatus?: string;
   status: string;
   createdAt: string;
+  updatedAt?: string;
   items: Array<{
     id: string;
     name: string;
+    sku?: string;
     quantity: number;
     price: number;
     imageUrl?: string | null;
@@ -1108,6 +1190,102 @@ export const ordersApi = {
       data: CustomerOrderRecord[];
     }>('/orders/my');
     return res.data;
+  },
+
+  getAdminOrders: async (params?: { status?: string; search?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.status && params.status !== 'all') qs.set('status', params.status);
+    if (params?.search) qs.set('search', params.search);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await request<{
+      success: boolean;
+      data: CustomerOrderRecord[];
+    }>(`/orders/admin${suffix}`);
+    return res.data;
+  },
+
+  updateAdminOrderStatus: async (
+    id: string,
+    payload: { status?: string; paymentStatus?: string }
+  ) => {
+    return request<{
+      success: boolean;
+      message: string;
+      data: { id: string; orderNumber: string; status: string; paymentStatus: string; updatedAt: string };
+    }>(`/orders/admin/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+};
+
+export interface AdminOverviewMetrics {
+  totalProducts: number;
+  activeProducts: number;
+  lowStockCount: number;
+  totalServices: number;
+  pendingEnquiries: number;
+  totalCustomers: number;
+  totalOrders: number;
+  pendingOrders: number;
+  totalPrintingOrders: number;
+  pendingPrintingOrders: number;
+  totalRevenue: number;
+}
+
+export interface AdminCustomerRecord {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  street: string;
+  city: string;
+  state: string;
+  pincode: string;
+  isActive: boolean;
+  orderCount: number;
+  printingOrderCount: number;
+  totalSpent: number;
+  lastOrderAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminStaffRecord {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: 'ADMIN' | 'CASHIER';
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const adminApi = {
+  getOverview: async () => {
+    const res = await request<{ success: boolean; data: AdminOverviewMetrics }>('/admin/overview');
+    return res.data;
+  },
+
+  getCustomers: async (search?: string) => {
+    const qs = search ? `?search=${encodeURIComponent(search)}` : '';
+    const res = await request<{ success: boolean; data: AdminCustomerRecord[] }>(`/admin/customers${qs}`);
+    return res.data;
+  },
+
+  getStaff: async () => {
+    const res = await request<{ success: boolean; data: AdminStaffRecord[] }>('/admin/staff');
+    return res.data;
+  },
+
+  updateStaff: async (id: string, payload: { role?: 'ADMIN' | 'CASHIER'; isActive?: boolean }) => {
+    return request<{ success: boolean; message: string; data: AdminStaffRecord }>(
+      `/admin/staff/${id}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }
+    );
   },
 };
 

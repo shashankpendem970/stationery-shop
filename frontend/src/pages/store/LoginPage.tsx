@@ -103,7 +103,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     } else if (role === 'ADMIN' || role === 'CASHIER') {
       navigate('/admin', { replace: true });
     } else {
-      navigate('/', { replace: true });
+      navigate('/account', { replace: true });
     }
   };
 

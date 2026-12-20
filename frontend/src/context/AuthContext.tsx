@@ -72,7 +72,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(data.user);
         success(
           'Signed In Successfully',
-          `Welcome back, ${data.user.name} (${data.user.role})!`
+          `Welcome back, ${data.user.name}!`
         );
         return true;
       } catch (err) {

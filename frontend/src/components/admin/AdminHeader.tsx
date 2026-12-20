@@ -1,5 +1,5 @@
 import React from 'react';
-import { Menu, Receipt } from 'lucide-react';
+import { Menu, Receipt, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../common/Button';
@@ -11,7 +11,7 @@ interface AdminHeaderProps {
 }
 
 export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   return (
@@ -71,6 +71,18 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
               <span className="text-[10px] text-emerald-600 font-medium">Counter 1 &bull; Active</span>
             </div>
           </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<LogOut className="w-3.5 h-3.5" />}
+            onClick={async () => {
+              await logout();
+              navigate('/admin/login', { replace: true });
+            }}
+          >
+            <span className="hidden sm:inline">Sign Out</span>
+          </Button>
 
         </div>
 

@@ -6,6 +6,7 @@ import { CartProvider } from './context/CartContext';
 
 // Layouts
 import { StoreLayout } from './components/store/StoreLayout';
+import { CustomerDashboardLayout } from './components/account/CustomerDashboardLayout';
 import { AdminLayout } from './components/admin/AdminLayout';
 
 // Customer Storefront Pages
@@ -17,8 +18,13 @@ import { CartPage } from './pages/store/CartPage';
 import { CheckoutPage } from './pages/store/CheckoutPage';
 import { LoginPage } from './pages/store/LoginPage';
 import { RegisterPage } from './pages/store/RegisterPage';
-import { AccountPage } from './pages/store/AccountPage';
 import { OrdersPage } from './pages/store/OrdersPage';
+
+// Customer Dashboard Pages (/account)
+import { CustomerProfilePage } from './pages/account/CustomerProfilePage';
+import { CustomerOrdersPage } from './pages/account/CustomerOrdersPage';
+import { CustomerAddressesPage } from './pages/account/CustomerAddressesPage';
+import { CustomerSettingsPage } from './pages/account/CustomerSettingsPage';
 import { AboutPage } from './pages/store/AboutPage';
 import { ContactPage } from './pages/store/ContactPage';
 import { PricingPage } from './pages/store/PricingPage';
@@ -37,6 +43,9 @@ import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
 import { AdminPrintingOrdersPage } from './pages/admin/AdminPrintingOrdersPage';
 import { AdminBillingPage } from './pages/admin/AdminBillingPage';
 import { AdminReportsPage } from './pages/admin/AdminReportsPage';
+import { AdminCustomersPage } from './pages/admin/AdminCustomersPage';
+import { AdminStaffPage } from './pages/admin/AdminStaffPage';
+import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 
 // 404 Page
 import { EmptyState } from './components/common/StateView';
@@ -137,7 +146,6 @@ export function App() {
                 <Route path="/checkout" element={<CheckoutPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
-                <Route path="/account" element={<AccountPage />} />
                 <Route path="/orders" element={<OrdersPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/contact" element={<ContactPage />} />
@@ -147,6 +155,15 @@ export function App() {
                 <Route path="/terms-and-conditions" element={<TermsAndConditionsPage />} />
                 <Route path="/refund-cancellation-policy" element={<RefundCancellationPolicyPage />} />
                 <Route path="*" element={<NotFoundPage />} />
+              </Route>
+
+              {/* Customer Dashboard Routes (/account) */}
+              <Route path="/account" element={<CustomerDashboardLayout />}>
+                <Route index element={<CustomerProfilePage />} />
+                <Route path="orders" element={<CustomerOrdersPage />} />
+                <Route path="addresses" element={<CustomerAddressesPage />} />
+                <Route path="settings" element={<CustomerSettingsPage />} />
+                <Route path="*" element={<Navigate to="/account" replace />} />
               </Route>
 
               {/* Admin Dual-Auth Login */}
@@ -185,10 +202,34 @@ export function App() {
                 <Route path="pos" element={<AdminBillingPage />} />
                 <Route path="billing" element={<Navigate to="/admin/pos" replace />} />
                 <Route
+                  path="customers"
+                  element={
+                    <RequireAdminRole>
+                      <AdminCustomersPage />
+                    </RequireAdminRole>
+                  }
+                />
+                <Route
+                  path="staff"
+                  element={
+                    <RequireAdminRole>
+                      <AdminStaffPage />
+                    </RequireAdminRole>
+                  }
+                />
+                <Route
                   path="reports"
                   element={
                     <RequireAdminRole>
                       <AdminReportsPage />
+                    </RequireAdminRole>
+                  }
+                />
+                <Route
+                  path="settings"
+                  element={
+                    <RequireAdminRole>
+                      <AdminSettingsPage />
                     </RequireAdminRole>
                   }
                 />

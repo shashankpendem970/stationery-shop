@@ -180,6 +180,14 @@ export async function getMyOrders(req: Request, res: Response, next: NextFunctio
         id: ord.id,
         orderNumber: ord.orderNumber,
         customerName: ord.customerName,
+        customerEmail: ord.customerEmail,
+        customerPhone: ord.customerPhone,
+        shippingStreet: ord.shippingStreet,
+        shippingCity: ord.shippingCity,
+        shippingState: ord.shippingState,
+        shippingPincode: ord.shippingPincode,
+        shippingLandmark: ord.shippingLandmark,
+        notes: ord.notes,
         total: Number(ord.total),
         subtotal: Number(ord.subtotal),
         tax: Number(ord.tax),
@@ -188,14 +196,119 @@ export async function getMyOrders(req: Request, res: Response, next: NextFunctio
         paymentStatus: ord.paymentStatus,
         status: ord.status,
         createdAt: ord.createdAt,
+        updatedAt: ord.updatedAt,
         items: ord.items.map((it) => ({
           id: it.id,
           name: it.name,
+          sku: it.sku,
           quantity: it.quantity,
           price: Number(it.price),
           imageUrl: it.imageUrl,
         })),
       })),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export const updateOrderStatusSchema = z.object({
+  status: z.enum(['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled']).optional(),
+  paymentStatus: z.enum(['pending', 'paid', 'refunded']).optional(),
+});
+
+export async function getAdminOrders(req: Request, res: Response, next: NextFunction) {
+  try {
+    const status = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+
+    const where: Record<string, unknown> = {};
+    if (status && status !== 'all') {
+      where.status = status;
+    }
+    if (search) {
+      where.OR = [
+        { orderNumber: { contains: search, mode: 'insensitive' } },
+        { customerName: { contains: search, mode: 'insensitive' } },
+        { customerEmail: { contains: search, mode: 'insensitive' } },
+        { customerPhone: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    const orders = await prisma.order.findMany({
+      where,
+      include: { items: true },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: orders.map((ord) => ({
+        id: ord.id,
+        orderNumber: ord.orderNumber,
+        customerName: ord.customerName,
+        customerEmail: ord.customerEmail,
+        customerPhone: ord.customerPhone,
+        shippingStreet: ord.shippingStreet,
+        shippingCity: ord.shippingCity,
+        shippingState: ord.shippingState,
+        shippingPincode: ord.shippingPincode,
+        shippingLandmark: ord.shippingLandmark,
+        notes: ord.notes,
+        total: Number(ord.total),
+        subtotal: Number(ord.subtotal),
+        tax: Number(ord.tax),
+        shipping: Number(ord.shipping),
+        paymentMethod: ord.paymentMethod,
+        paymentStatus: ord.paymentStatus,
+        status: ord.status,
+        createdAt: ord.createdAt,
+        updatedAt: ord.updatedAt,
+        items: ord.items.map((it) => ({
+          id: it.id,
+          name: it.name,
+          sku: it.sku,
+          quantity: it.quantity,
+          price: Number(it.price),
+          imageUrl: it.imageUrl,
+        })),
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateAdminOrderStatus(req: Request, res: Response, next: NextFunction) {
+  try {
+    const id = req.params.id as string;
+    const body = req.body as z.infer<typeof updateOrderStatusSchema>;
+
+    const existing = await prisma.order.findUnique({ where: { id } });
+    if (!existing) {
+      throw new AppError('Order not found.', 404, 'NOT_FOUND');
+    }
+
+    const updated = await prisma.order.update({
+      where: { id },
+      data: {
+        ...(body.status !== undefined ? { status: body.status } : {}),
+        ...(body.paymentStatus !== undefined ? { paymentStatus: body.paymentStatus } : {}),
+      },
+      include: { items: true },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Order updated successfully.',
+      data: {
+        id: updated.id,
+        orderNumber: updated.orderNumber,
+        status: updated.status,
+        paymentStatus: updated.paymentStatus,
+        updatedAt: updated.updatedAt,
+      },
     });
   } catch (err) {
     next(err);

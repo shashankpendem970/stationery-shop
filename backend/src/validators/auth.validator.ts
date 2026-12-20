@@ -136,3 +136,33 @@ export const adminResendEmailOtpSchema = z.object({
 
 export type CreateAdminInput = z.infer<typeof createAdminSchema>;
 export type AdminResendEmailOtpInput = z.infer<typeof adminResendEmailOtpSchema>;
+
+export const updateProfileSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Full name must be at least 2 characters')
+    .max(120, 'Full name must be under 120 characters')
+    .optional(),
+  phone: z
+    .string()
+    .trim()
+    .max(25, 'Phone number is too long')
+    .optional()
+    .nullable(),
+  street: z.string().trim().max(250).optional().nullable(),
+  city: z.string().trim().max(100).optional().nullable(),
+  state: z.string().trim().max(100).optional().nullable(),
+  pincode: z.string().trim().max(12).optional().nullable(),
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: z
+    .string()
+    .min(8, 'New password must be at least 8 characters long')
+    .max(128, 'New password must be under 128 characters'),
+});
+
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
