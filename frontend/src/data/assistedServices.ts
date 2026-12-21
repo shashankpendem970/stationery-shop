@@ -16,15 +16,15 @@ export interface AssistedServiceItem {
 
 /**
  * Central store phone & WhatsApp contact configuration.
- * Official shop phone number: 7386480520 (WhatsApp configuration preserved).
+ * Official shop phone & WhatsApp number: 7386480520.
  */
 export const SHOP_CONTACT = {
   phoneDisplay: '7386480520',
   callHref: 'tel:+917386480520',
   openingHours: 'Mon – Sat: 7:30 AM – 10:30 PM | Sun: 9:30 AM – 10:30 PM',
-  whatsappDigits: '919845012345',
+  whatsappDigits: '917386480520',
   generalWhatsappMessage:
-    'Hello Maa Tarini Stationery & Book House, I need assistance with Government & Online Services. Please share the details.',
+    'Hello Maa Tarini Xerox & Stationery, I need assistance with Government & Online Services. Please share the details.',
 };
 
 export function buildWhatsAppUrl(message: string): string {
@@ -56,7 +56,7 @@ export const ASSISTED_SERVICES: AssistedServiceItem[] = [
     imageAlt: 'Indian Passport held for Passport Seva application assistance',
     imageFit: 'cover',
     whatsappMessage:
-      'Hello Maa Tarini Stationery & Book House, I need assistance with Passport Applications. Please share the details.',
+      'Hello Maa Tarini Xerox & Stationery, I need assistance with Passport Applications. Please share the details.',
   },
   {
     id: 'pan-card',
@@ -81,7 +81,7 @@ export const ASSISTED_SERVICES: AssistedServiceItem[] = [
     imageAlt: 'PAN card application and correction assistance on laptop',
     imageFit: 'cover',
     whatsappMessage:
-      'Hello Maa Tarini Stationery & Book House, I need assistance with PAN Card Applications. Please share the details.',
+      'Hello Maa Tarini Xerox & Stationery, I need assistance with PAN Card Applications. Please share the details.',
     complianceNote:
       'Independent assisted filing through official Protean eGov / UTIITSL PAN channels (Form 49A for Indian citizens/residents; Form 49AA for foreign citizens where eligible). We are not an authorized government agency and cannot promise instant issuance or guarantee approval.',
   },
@@ -111,7 +111,7 @@ export const ASSISTED_SERVICES: AssistedServiceItem[] = [
     imageAlt: 'Candidates receiving Central and State government job application filing assistance',
     imageFit: 'cover',
     whatsappMessage:
-      'Hello Maa Tarini Stationery & Book House, I need assistance with Online Job Applications. Please share the details.',
+      'Hello Maa Tarini Xerox & Stationery, I need assistance with Online Job Applications. Please share the details.',
   },
   {
     id: 'epfo',
@@ -137,7 +137,7 @@ export const ASSISTED_SERVICES: AssistedServiceItem[] = [
     imageAlt: 'EPFO and UMANG app workflow guide for checking PF balance and passbook',
     imageFit: 'contain',
     whatsappMessage:
-      'Hello Maa Tarini Stationery & Book House, I need assistance with EPFO Services. Please share the details.',
+      'Hello Maa Tarini Xerox & Stationery, I need assistance with EPFO Services. Please share the details.',
     complianceNote:
       'The displayed UMANG / EPFO workflow graphic is for general visual reference only and portal steps may change over time. Please refer to official EPFO / UMANG portals for current procedures.',
   },

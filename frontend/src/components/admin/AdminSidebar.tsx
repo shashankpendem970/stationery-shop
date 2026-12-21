@@ -78,7 +78,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
             <BrandLogo
               heightClassName="h-14"
               tone="dark"
-              alt="Maa Tarini Stationery & Book House"
+              alt="Maa Tarini Xerox & Stationery"
               className="group-hover:scale-[1.03] transition-transform"
             />
             <div className="min-w-0">

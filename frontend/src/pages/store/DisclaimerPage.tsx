@@ -34,8 +34,8 @@ export const DisclaimerPage: React.FC = () => {
   return (
     <LegalPageLayout
       title="Disclaimer"
-      seoTitle="Disclaimer | Maa Tarini Stationery & Book House"
-      metaDescription="Disclaimer for Maa Tarini Stationery & Book House covering product information, printing and customization, third-party services, website availability, and limitation of liability."
+      seoTitle="Disclaimer | Maa Tarini Xerox & Stationery"
+      metaDescription="Disclaimer for Maa Tarini Xerox & Stationery covering product information, printing and customization, third-party services, website availability, and limitation of liability."
       effectiveDate="Effective: 2026"
       icon={AlertCircle}
     >

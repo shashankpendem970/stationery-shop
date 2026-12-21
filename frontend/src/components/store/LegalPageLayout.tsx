@@ -67,7 +67,7 @@ export const LegalPageLayout: React.FC<LegalPageLayoutProps> = ({
         <div className="space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F4B942]/15 border border-[#F4B942]/35 text-[#F4B942] text-[11px] font-semibold uppercase tracking-widest">
             <Icon className="w-3.5 h-3.5" />
-            <span>Maa Tarini Stationery &amp; Book House</span>
+            <span>Maa Tarini Xerox &amp; Stationery</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white leading-tight">
             {title}

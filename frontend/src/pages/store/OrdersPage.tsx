@@ -230,7 +230,7 @@ export const OrdersPage: React.FC = () => {
             My Orders
           </h1>
           <p className="text-xs sm:text-sm text-[#5B6E8C] mt-1">
-            Track your digital printing &amp; binding jobs and view stationery orders on Maa Tarini Stationery &amp; Book House.
+            Track your digital printing &amp; binding jobs and view stationery orders on Maa Tarini Xerox &amp; Stationery.
           </p>
         </div>
 
@@ -444,7 +444,7 @@ export const OrdersPage: React.FC = () => {
                         <div>
                           <strong className="block">Ready for Pickup at Store Counter!</strong>
                           <span>
-                            Please collect order <strong>{order.orderNumber}</strong> at Maa Tarini Stationery &amp; Book House, Kandlakoya Road, Medchal.
+                            Please collect order <strong>{order.orderNumber}</strong> at Maa Tarini Xerox &amp; Stationery, Kandlakoya Road, Medchal.
                             {!isPaid && ' Counter payment is due upon collection.'}
                           </span>
                         </div>

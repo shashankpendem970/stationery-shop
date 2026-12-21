@@ -267,7 +267,7 @@ export const PRINTING_STATUS_META: Record<
   READY_FOR_COLLECTION: {
     label: 'Ready for Collection',
     badgeClass: 'bg-teal-100 text-teal-800 border-teal-200',
-    description: 'Ready for pickup at Maa Tarini Stationery & Book House, Medchal.',
+    description: 'Ready for pickup at Maa Tarini Xerox & Stationery, Medchal.',
   },
   COMPLETED: {
     label: 'Completed',

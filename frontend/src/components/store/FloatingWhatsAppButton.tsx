@@ -15,7 +15,7 @@ export const FloatingWhatsAppButton: React.FC = () => {
     >
       <img
         src="/assets/whatsapp-icon.png"
-        alt="WhatsApp chat icon for Maa Tarini Stationery & Book House"
+        alt="WhatsApp chat icon for Maa Tarini Xerox & Stationery"
         className="w-full h-full object-contain block select-none drop-shadow-[0_6px_14px_rgba(8,43,89,0.28)] hover:drop-shadow-[0_10px_20px_rgba(8,43,89,0.36)] transition-[filter] duration-300"
         draggable={false}
       />

@@ -373,7 +373,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             heightClassName="h-14"
             tone="dark"
             className="mx-auto mb-3"
-            alt="Maa Tarini Stationery & Book House"
+            alt="Maa Tarini Xerox & Stationery"
           />
           <h1 className="font-serif text-xl font-bold text-white tracking-tight">
             {isForgotPassword

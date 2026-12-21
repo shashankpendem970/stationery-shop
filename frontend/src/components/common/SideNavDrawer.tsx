@@ -154,7 +154,7 @@ const SideNavContent: React.FC<SideNavContentProps> = ({
               Maa Tarini
             </span>
             <span className="text-[11px] text-white/85 font-medium block leading-snug tracking-wide">
-              Stationery &amp; Book House
+              Xerox &amp; Stationery
             </span>
             <span className="block w-10 h-[2px] bg-[#F4B942]/80 rounded-full mx-auto mt-1.5" />
           </div>

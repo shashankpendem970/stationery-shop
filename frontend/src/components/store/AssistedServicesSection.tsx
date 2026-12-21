@@ -71,7 +71,7 @@ export const AssistedServicesSection: React.FC<AssistedServicesSectionProps> = (
                   Call us:{' '}
                   <a
                     href={SHOP_CONTACT.callHref}
-                    aria-label={`Call Maa Tarini Stationery & Book House at ${SHOP_CONTACT.phoneDisplay}`}
+                    aria-label={`Call Maa Tarini Xerox & Stationery at ${SHOP_CONTACT.phoneDisplay}`}
                     className="font-bold text-[#082B59] hover:text-[#0D4380] underline decoration-[#082B59]/30 underline-offset-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380] rounded"
                   >
                     {SHOP_CONTACT.phoneDisplay}
@@ -95,7 +95,7 @@ export const AssistedServicesSection: React.FC<AssistedServicesSectionProps> = (
                 href={buildWhatsAppUrl(SHOP_CONTACT.generalWhatsappMessage)}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Get WhatsApp Help from Maa Tarini Stationery & Book House"
+                aria-label="Get WhatsApp Help from Maa Tarini Xerox & Stationery"
                 className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white border border-transparent text-xs sm:text-sm font-semibold shadow-xs transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#158034] focus-visible:ring-offset-2 whitespace-nowrap"
               >
                 <MessageCircle className="w-4 h-4 shrink-0" />

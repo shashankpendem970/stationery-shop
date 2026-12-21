@@ -6,8 +6,8 @@ export const PrivacyPolicyPage: React.FC = () => {
   return (
     <LegalPageLayout
       title="Privacy Policy"
-      seoTitle="Privacy Policy | Maa Tarini Stationery & Book House"
-      metaDescription="Privacy Policy for Maa Tarini Stationery & Book House. Learn how we collect, use, and protect your order details and uploaded printing documents."
+      seoTitle="Privacy Policy | Maa Tarini Xerox & Stationery"
+      metaDescription="Privacy Policy for Maa Tarini Xerox & Stationery. Learn how we collect, use, and protect your order details and uploaded printing documents."
       effectiveDate="Effective: 2026"
       icon={ShieldCheck}
     >
@@ -16,7 +16,7 @@ export const PrivacyPolicyPage: React.FC = () => {
           1. Information We Collect
         </h2>
         <p className="text-xs sm:text-sm text-[#5B6E8C] leading-relaxed">
-          Maa Tarini Stationery &amp; Book House respects your privacy. We collect only the information necessary to fulfill your orders and service requests:
+          Maa Tarini Xerox &amp; Stationery respects your privacy. We collect only the information necessary to fulfill your orders and service requests:
         </p>
         <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-[#142B4D]">
           <li>Contact details</li>

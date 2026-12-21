@@ -15,7 +15,7 @@ import type {
 } from '../types';
 
 /**
- * Centralized API Client for Maa Tarini Stationery & Book House
+ * Centralized API Client for Maa Tarini Xerox & Stationery
  * Communicates with the Node.js/Express REST backend under /api/v1.
  */
 

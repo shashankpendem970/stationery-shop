@@ -49,14 +49,14 @@ export const CustomerDashboardLayout: React.FC = () => {
                 <Menu className="w-5 h-5" />
               </button>
               <Link to="/" className="lg:hidden shrink-0">
-                <BrandLogo heightClassName="h-9" tone="light" alt="Maa Tarini Stationery & Book House" />
+                <BrandLogo heightClassName="h-9" tone="light" alt="Maa Tarini Xerox & Stationery" />
               </Link>
               <div className="min-w-0">
                 <h1 className="text-sm sm:text-lg font-bold text-[#0B1F3A] leading-tight truncate">
                   My Account
                 </h1>
                 <p className="text-xs text-slate-500 hidden sm:block truncate">
-                  Maa Tarini Stationery &amp; Book House
+                  Maa Tarini Xerox &amp; Stationery
                 </p>
               </div>
             </div>

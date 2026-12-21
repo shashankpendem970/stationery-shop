@@ -31,7 +31,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
           <BrandLogo
             heightClassName="h-9 sm:h-10"
             tone="light"
-            alt="Maa Tarini Stationery & Book House"
+            alt="Maa Tarini Xerox & Stationery"
           />
           <div className="min-w-0">
             <h1 className="text-sm sm:text-lg font-bold text-slate-800 leading-tight truncate">

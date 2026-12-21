@@ -32,7 +32,7 @@ export const AccountPage: React.FC = () => {
               My Account
             </h1>
             <p className="text-xs sm:text-sm text-[#64748B] max-w-md mx-auto">
-              Sign in to manage your Maa Tarini Stationery profile, view your recent orders, or access store tools.
+              Sign in to manage your Maa Tarini Xerox &amp; Stationery profile, view your recent orders, or access store tools.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">

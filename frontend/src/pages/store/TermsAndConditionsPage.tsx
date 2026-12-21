@@ -6,8 +6,8 @@ export const TermsAndConditionsPage: React.FC = () => {
   return (
     <LegalPageLayout
       title="Terms & Conditions"
-      seoTitle="Terms & Conditions | Maa Tarini Stationery & Book House"
-      metaDescription="Terms & Conditions for Maa Tarini Stationery & Book House covering pricing, printing and custom stamps, assisted online services, orders, and delivery."
+      seoTitle="Terms & Conditions | Maa Tarini Xerox & Stationery"
+      metaDescription="Terms & Conditions for Maa Tarini Xerox & Stationery covering pricing, printing and custom stamps, assisted online services, orders, and delivery."
       effectiveDate="Effective: 2026"
       icon={FileText}
     >

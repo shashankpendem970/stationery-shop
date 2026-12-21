@@ -306,7 +306,7 @@ export const AdminLoginPage: React.FC = () => {
               heightClassName="h-14"
               tone="dark"
               className="mx-auto mb-3"
-              alt="Maa Tarini Stationery & Book House"
+              alt="Maa Tarini Xerox & Stationery"
             />
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-[#D4AF37]/40 text-[#FCD34D] text-[11px] font-semibold tracking-wide uppercase mb-2">
               <ShieldCheck className="w-3.5 h-3.5" />

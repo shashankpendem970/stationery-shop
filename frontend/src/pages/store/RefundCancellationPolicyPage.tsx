@@ -6,8 +6,8 @@ export const RefundCancellationPolicyPage: React.FC = () => {
   return (
     <LegalPageLayout
       title="Refund & Cancellation Policy"
-      seoTitle="Refund & Cancellation Policy | Maa Tarini Stationery & Book House"
-      metaDescription="Refund & Cancellation Policy for Maa Tarini Stationery & Book House covering stationery exchanges, custom printing orders, and cancellation support."
+      seoTitle="Refund & Cancellation Policy | Maa Tarini Xerox & Stationery"
+      metaDescription="Refund & Cancellation Policy for Maa Tarini Xerox & Stationery covering stationery exchanges, custom printing orders, and cancellation support."
       effectiveDate="Effective: 2026"
       icon={RotateCcw}
     >

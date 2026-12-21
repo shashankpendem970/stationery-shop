@@ -608,7 +608,7 @@ export const HomePage: React.FC = () => {
               {BUSINESS_TAGLINE}
             </span>
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-white">
-              Visit Maa Tarini Stationery &amp; Book House in Medchal
+              Visit Maa Tarini Xerox &amp; Stationery in Medchal
             </h2>
             <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
               Drop by for school notebooks, art supplies, spiral binding, lamination, or custom stamps. Instant UPI QR and GST invoices available at the counter.

@@ -153,7 +153,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   Maa Tarini
                 </span>
                 <span className="text-[10.5px] sm:text-[11px] font-medium text-[#142B4D] truncate block">
-                  Stationery &amp; Book House
+                  Xerox &amp; Stationery
                 </span>
               </div>
             </Link>
@@ -177,7 +177,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="hidden lg:block min-w-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380] rounded-lg"
             >
               <span className="font-serif text-lg xl:text-xl font-bold tracking-tight text-[#082B59] group-hover:text-[#0D4380] transition-colors whitespace-nowrap block">
-                Maa Tarini Stationery &amp; Book House
+                Maa Tarini Xerox &amp; Stationery
               </span>
             </Link>
           </div>

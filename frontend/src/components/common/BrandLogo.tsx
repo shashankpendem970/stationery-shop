@@ -16,14 +16,14 @@ interface BrandLogoProps {
 }
 
 /**
- * Official Maa Tarini Stationery & Book House logo.
+ * Official Maa Tarini Xerox & Stationery logo.
  * Uses transparent background, object-fit: contain, width: auto, and aspect-ratio: auto.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   heightClassName = 'h-12',
   tone = 'light',
   className = '',
-  alt = 'Maa Tarini Stationery & Book House',
+  alt = 'Maa Tarini Xerox & Stationery',
   loading = 'eager',
 }) => {
   const toneFilter =

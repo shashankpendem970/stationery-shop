@@ -1,14 +1,14 @@
 /**
- * Official business information constants for Maa Tarini Stationery & Book House.
+ * Official business information constants for Maa Tarini Xerox & Stationery.
  * Keep store identity, address, establishment year, and taglines centralized here to avoid inconsistencies.
  */
 export const BUSINESS_ESTABLISHED_YEAR = 2019;
 export const BUSINESS_TAGLINE = `Serving Medchal Since ${BUSINESS_ESTABLISHED_YEAR}`;
 
 export const STORE_INFO = {
-  name: 'Maa Tarini Stationery & Book House',
+  name: 'Maa Tarini Xerox & Stationery',
   shortName: 'Maa Tarini',
-  adminHeaderSubtitle: 'Maa Tarini Stationery & Book House · Kandlakoya, Medchal, Hyderabad',
+  adminHeaderSubtitle: 'Maa Tarini Xerox & Stationery · Kandlakoya, Medchal, Hyderabad',
   address: 'Kandlakoya Road, Medchal, Kandlakoya, Hyderabad, Telangana – 501401, India',
   shortAddress: 'Kandlakoya Road, Medchal, Kandlakoya, Hyderabad, Telangana – 501401',
   area: 'Kandlakoya, Medchal',

@@ -67,7 +67,7 @@ export const CustomerSidebar: React.FC<CustomerSidebarProps> = ({ isOpen, onClos
             <BrandLogo
               heightClassName="h-12"
               tone="dark"
-              alt="Maa Tarini Stationery & Book House"
+              alt="Maa Tarini Xerox & Stationery"
               className="group-hover:scale-[1.03] transition-transform"
             />
             <div className="min-w-0">

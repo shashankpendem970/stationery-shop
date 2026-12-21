@@ -216,7 +216,7 @@ export const PricingPage: React.FC = () => {
                 Transparent Printing &amp; Service Pricing
               </h1>
               <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
-                Clear walk-in and online workshop rates at Maa Tarini Stationery &amp; Book House, Kandlakoya Road, Medchal.
+                Clear walk-in and online workshop rates at Maa Tarini Xerox &amp; Stationery, Kandlakoya Road, Medchal.
               </p>
             </div>
 

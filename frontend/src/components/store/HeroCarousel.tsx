@@ -60,7 +60,7 @@ const MaaTariniSlide: React.FC<MaaTariniSlideProps> = ({
             >
               Maa Tarini
               <span className="block text-[13px] min-[390px]:text-[14px] min-[430px]:text-[15px] sm:text-lg md:text-2xl lg:text-[24px] xl:text-[28px] font-semibold text-white/95 mt-0.5 md:mt-1 leading-[1.15]">
-                Stationery &amp; Book House
+                Xerox &amp; Stationery
               </span>
             </HeadingTag>
             <span
@@ -416,7 +416,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = () => {
         <button
           type="button"
           onClick={() => handleSelectSlide(0)}
-          aria-label="Show Maa Tarini Stationery & Book House banner"
+          aria-label="Show Maa Tarini Xerox & Stationery banner"
           aria-pressed={activeSlide === 0}
           className="p-2 rounded-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#082B59]"
         >

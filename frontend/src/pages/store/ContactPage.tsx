@@ -13,7 +13,7 @@ export const ContactPage: React.FC = () => {
             Get in Touch
           </span>
           <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#082B59]">
-            Contact Maa Tarini Stationery &amp; Book House
+            Contact Maa Tarini Xerox &amp; Stationery
           </h1>
           <p className="text-xs sm:text-sm text-[#5B6E8C] max-w-2xl">
             Visit our Medchal store for school book lists, wholesale stationery orders, custom printing, rubber stamps, and lamination enquiries.
@@ -28,7 +28,7 @@ export const ContactPage: React.FC = () => {
             <div className="flex items-start gap-2.5">
               <MapPin className="w-4 h-4 text-[#0D4380] shrink-0 mt-0.5" />
               <div>
-                <p className="font-semibold text-[#082B59]">Maa Tarini Stationery &amp; Book House</p>
+                <p className="font-semibold text-[#082B59]">Maa Tarini Xerox &amp; Stationery</p>
                 <p className="text-[#5B6E8C]">
                   Kandlakoya Road, Medchal, Kandlakoya, Hyderabad, Telangana – 501401, India
                 </p>
@@ -50,7 +50,7 @@ export const ContactPage: React.FC = () => {
                 Call us:{' '}
                 <a
                   href={SHOP_CONTACT.callHref}
-                  aria-label={`Call Maa Tarini Stationery & Book House at ${SHOP_CONTACT.phoneDisplay}`}
+                  aria-label={`Call Maa Tarini Xerox & Stationery at ${SHOP_CONTACT.phoneDisplay}`}
                   className="font-semibold text-[#082B59] hover:text-[#0D4380] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380] rounded"
                 >
                   {SHOP_CONTACT.phoneDisplay}
@@ -62,7 +62,7 @@ export const ContactPage: React.FC = () => {
               <Mail className="w-4 h-4 text-[#0D4380] shrink-0" />
               <a
                 href="mailto:tarini2023ent@gmail.com"
-                aria-label="Email Maa Tarini Stationery & Book House at tarini2023ent@gmail.com"
+                aria-label="Email Maa Tarini Xerox & Stationery at tarini2023ent@gmail.com"
                 className="text-[#142B4D] hover:text-[#0D4380] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4380] rounded"
               >
                 tarini2023ent@gmail.com
@@ -101,7 +101,7 @@ export const ContactPage: React.FC = () => {
           <div className="relative w-full min-w-0 h-[220px] sm:h-[260px] md:h-[300px] overflow-hidden rounded-xl border border-[#F4B942]/30 bg-[#0B1F3A] shadow-md">
             <iframe
               src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3803.161556677327!2d78.48282347516977!3d17.595061583327524!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bcb85c8dc26127b%3A0x3514ae13ca07f755!2sMAA%20TARINI%20XEROX%20%26%20STATIONERY!5e0!3m2!1sen!2sin!4v1797140995108!5m2!1sen!2sin"
-              title="Maa Tarini Stationery & Book House Location"
+              title="Maa Tarini Xerox & Stationery Location"
               width="100%"
               height="100%"
               style={{
@@ -119,7 +119,7 @@ export const ContactPage: React.FC = () => {
               href="https://share.google/pXV6b5kSFfxvo5ix6"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Open Maa Tarini Stationery & Book House in Google Maps for directions"
+              aria-label="Open Maa Tarini Xerox & Stationery in Google Maps for directions"
               className="group absolute inset-0 z-10 bg-transparent hover:bg-[#061D40]/15 transition-colors flex items-end justify-end p-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F4B942]"
             >
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#061D40]/90 text-[#F4B942] text-[11px] font-semibold border border-[#F4B942]/30 shadow-sm">

@@ -1496,7 +1496,7 @@ export const PrintingOrderPage: React.FC = () => {
                         Shop Counter Pickup
                       </p>
                       <p className="text-[11px] text-[#5B6E8C]">
-                        Maa Tarini Stationery &amp; Book House, Kandlakoya Road, Medchal
+                        Maa Tarini Xerox &amp; Stationery, Kandlakoya Road, Medchal
                       </p>
                     </div>
 
@@ -1899,7 +1899,7 @@ export const PrintingOrderPage: React.FC = () => {
                   <li>
                     Collect your printed &amp; bound documents at{' '}
                     <strong className="text-[#142B4D]">
-                      Maa Tarini Stationery &amp; Book House, Kandlakoya Road, Medchal
+                      Maa Tarini Xerox &amp; Stationery, Kandlakoya Road, Medchal
                     </strong>{' '}
                     once status updates to <strong>Ready for Collection</strong>.
                   </li>

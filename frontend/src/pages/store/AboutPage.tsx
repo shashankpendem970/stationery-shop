@@ -74,7 +74,7 @@ export const AboutPage: React.FC = () => {
               {BUSINESS_TAGLINE}
             </span>
             <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white leading-tight">
-              Maa Tarini Stationery &amp; Book House
+              Maa Tarini Xerox &amp; Stationery
             </h1>
             <p className="text-xs sm:text-sm text-white/85 max-w-2xl leading-relaxed">
               Your neighbourhood stationery, school &amp; college books, art material, and commercial Xerox &amp; printing workshop on Kandlakoya Road, Medchal, Hyderabad.

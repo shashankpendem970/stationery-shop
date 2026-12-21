@@ -43,7 +43,7 @@ interface LegalDocumentConfig {
 const LEGAL_DOCS: Record<LegalDocKey, LegalDocumentConfig> = {
   privacy: {
     title: 'Privacy Policy',
-    subtitle: 'Maa Tarini Stationery & Book House',
+    subtitle: 'Maa Tarini Xerox & Stationery',
     effectiveDate: '2026',
     headerIcon: ShieldCheck,
     sections: [
@@ -51,7 +51,7 @@ const LEGAL_DOCS: Record<LegalDocKey, LegalDocumentConfig> = {
         number: '1',
         title: 'Information We Collect',
         icon: Database,
-        lead: 'Maa Tarini Stationery & Book House respects your privacy. We collect only the information necessary to fulfill your orders and service requests:',
+        lead: 'Maa Tarini Xerox & Stationery respects your privacy. We collect only the information necessary to fulfill your orders and service requests:',
         bullets: ['Contact details', 'Delivery addresses', 'Order information'],
       },
       {
@@ -101,7 +101,7 @@ const LEGAL_DOCS: Record<LegalDocKey, LegalDocumentConfig> = {
   },
   terms: {
     title: 'Terms & Conditions',
-    subtitle: 'Maa Tarini Stationery & Book House',
+    subtitle: 'Maa Tarini Xerox & Stationery',
     effectiveDate: '2026',
     headerIcon: ClipboardList,
     sections: [
@@ -146,7 +146,7 @@ const LEGAL_DOCS: Record<LegalDocKey, LegalDocumentConfig> = {
   },
   refund: {
     title: 'Refund & Cancellation Policy',
-    subtitle: 'Maa Tarini Stationery & Book House',
+    subtitle: 'Maa Tarini Xerox & Stationery',
     effectiveDate: '2026',
     headerIcon: RotateCcw,
     sections: [

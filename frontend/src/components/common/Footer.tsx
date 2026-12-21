@@ -38,7 +38,7 @@ export const Footer: React.FC = () => {
                   Maa Tarini
                 </span>
                 <span className="text-[11px] text-[#F4B942] font-mono tracking-wider uppercase block">
-                  Stationery &amp; Book House
+                  Xerox &amp; Stationery
                 </span>
               </div>
             </div>
@@ -55,7 +55,7 @@ export const Footer: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-slate-200 hover:text-[#F4B942] transition-colors leading-relaxed"
-                  aria-label="Open Maa Tarini Stationery & Book House location in Google Maps"
+                  aria-label="Open Maa Tarini Xerox & Stationery location in Google Maps"
                 >
                   {SHOP_ADDRESS}
                 </a>
@@ -65,7 +65,7 @@ export const Footer: React.FC = () => {
                 <Phone className="w-4 h-4 text-[#F4B942] shrink-0" />
                 <a
                   href={SHOP_CONTACT.callHref}
-                  aria-label={`Call Maa Tarini Stationery & Book House at ${SHOP_CONTACT.phoneDisplay}`}
+                  aria-label={`Call Maa Tarini Xerox & Stationery at ${SHOP_CONTACT.phoneDisplay}`}
                   className="text-slate-100 hover:text-[#F4B942] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B942] rounded"
                 >
                   +91 {SHOP_CONTACT.phoneDisplay}
@@ -170,7 +170,7 @@ export const Footer: React.FC = () => {
         {/* Thin Divider & Bottom Credits */}
         <div className="pt-6 border-t border-[#F4B942]/25 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400 text-center sm:text-left">
           <p>
-            &copy; 2026 Maa Tarini Stationery &amp; Book House. All Rights Reserved.
+            &copy; 2026 Maa Tarini Xerox &amp; Stationery. All Rights Reserved.
           </p>
           <div className="shrink-0 flex items-center justify-center sm:justify-end">
             <img
