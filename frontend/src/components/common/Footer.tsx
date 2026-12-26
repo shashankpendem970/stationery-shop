@@ -168,16 +168,20 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Thin Divider & Bottom Credits */}
-        <div className="pt-6 border-t border-[#F4B942]/25 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400 text-center sm:text-left">
+        <div className="pt-6 border-t border-[#F4B942]/25 flex flex-col sm:flex-row items-center justify-between gap-4 sm:pr-[68px] md:pr-24 text-xs text-slate-400 text-center sm:text-left">
           <p>
             &copy; 2026 Maa Tarini Xerox &amp; Stationery. All Rights Reserved.
           </p>
           <div className="shrink-0 flex items-center justify-center sm:justify-end">
             <img
-              src="/images/sysh-logo.png"
-              alt="SYSH Digital Solutions"
-              className="w-[130px] sm:w-[160px] h-auto object-contain select-none"
+              src="/images/shyra-logo.webp"
+              alt="SHYRA Integrated Solutions"
+              width={2000}
+              height={1000}
+              className="w-[136px] sm:w-[144px] md:w-[168px] lg:w-[200px] h-auto object-contain block bg-transparent select-none"
               loading="lazy"
+              decoding="async"
+              draggable={false}
             />
           </div>
         </div>
