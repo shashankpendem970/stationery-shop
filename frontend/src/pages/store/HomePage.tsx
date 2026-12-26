@@ -5,6 +5,7 @@ import {
   SlidersHorizontal,
   Loader2,
   Printer,
+  Notebook,
   Stamp,
   Send,
   MapPin,
@@ -37,6 +38,7 @@ interface ServiceSectionEmptyState {
   description: string;
   actionText: string;
   actionTo?: string;
+  icon?: React.ReactNode;
 }
 
 interface ServiceSectionConfig {
@@ -46,6 +48,7 @@ interface ServiceSectionConfig {
   title: string;
   subtitle: string;
   icon: React.ComponentType<{ className?: string }>;
+  viewAllTo?: string;
   emptyState: ServiceSectionEmptyState;
 }
 
@@ -64,6 +67,15 @@ const HOMEPAGE_SERVICE_SECTIONS: ServiceSectionConfig[] = [
         'Choose your printing and binding preferences and place your order online.',
       actionText: 'Order Now',
       actionTo: '/printing-binding',
+      icon: (
+        <span
+          aria-hidden="true"
+          className="inline-flex items-center justify-center gap-0.5"
+        >
+          <Printer className="w-[19px] h-[19px] shrink-0" strokeWidth={1.9} />
+          <Notebook className="w-[19px] h-[19px] shrink-0" strokeWidth={1.9} />
+        </span>
+      ),
     },
   },
   {
@@ -74,6 +86,7 @@ const HOMEPAGE_SERVICE_SECTIONS: ServiceSectionConfig[] = [
     subtitle:
       'Self-inking, pre-inked flash, company round seals, and pocket stamps made to order.',
     icon: Stamp,
+    viewAllTo: '/services?category=stamps-seals',
     emptyState: {
       title: 'No Stamps & Seals Listed',
       description: 'Check the full services catalog for custom workshop requests.',
@@ -532,17 +545,15 @@ export const HomePage: React.FC = () => {
                 </p>
               </div>
 
-              <Link
-                to={
-                  section.slug === 'stamps-seals'
-                    ? '/services?category=stamps-seals'
-                    : `/printing-binding?category=${section.slug}`
-                }
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D4380] hover:text-[#082B59] shrink-0 self-start sm:self-auto"
-              >
-                <span>View all {sectionItems.length > 0 ? `(${sectionItems.length})` : ''}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+              {section.viewAllTo && (
+                <Link
+                  to={section.viewAllTo}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D4380] hover:text-[#082B59] shrink-0 self-start sm:self-auto"
+                >
+                  <span>View all {sectionItems.length > 0 ? `(${sectionItems.length})` : ''}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              )}
             </div>
 
             {servicesLoading ? (
@@ -556,6 +567,7 @@ export const HomePage: React.FC = () => {
               <EmptyState
                 title={section.emptyState.title}
                 description={section.emptyState.description}
+                icon={section.emptyState.icon}
                 actionText={section.emptyState.actionText}
                 onAction={() => {
                   if (section.emptyState.actionTo) {
