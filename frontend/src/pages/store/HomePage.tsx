@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   SlidersHorizontal,
   Loader2,
   Printer,
   Stamp,
-  BookMarked,
   Send,
   MapPin,
   ExternalLink,
@@ -33,13 +32,21 @@ import {
 } from '../../data/storefrontNavigation';
 import { BUSINESS_TAGLINE } from '../../data/businessInfo';
 
+interface ServiceSectionEmptyState {
+  title: string;
+  description: string;
+  actionText: string;
+  actionTo?: string;
+}
+
 interface ServiceSectionConfig {
   id: string;
-  slug: 'printing-services' | 'stamps-seals' | 'binding-services';
+  slug: 'printing-services' | 'stamps-seals';
   eyebrow: string;
   title: string;
   subtitle: string;
   icon: React.ComponentType<{ className?: string }>;
+  emptyState: ServiceSectionEmptyState;
 }
 
 const HOMEPAGE_SERVICE_SECTIONS: ServiceSectionConfig[] = [
@@ -47,10 +54,17 @@ const HOMEPAGE_SERVICE_SECTIONS: ServiceSectionConfig[] = [
     id: 'printing-services',
     slug: 'printing-services',
     eyebrow: 'Digital & Offset Workshop',
-    title: 'Printing Services',
+    title: 'Printing & Binding Services',
     subtitle:
-      'Colour laser printing, blueprints, visiting cards, ID cards, and fast Xerox copying.',
+      'Colour and black & white printing, Xerox, spiral binding, thesis binding, lamination, visiting cards and more.',
     icon: Printer,
+    emptyState: {
+      title: 'Need Printing or Binding?',
+      description:
+        'Choose your printing and binding preferences and place your order online.',
+      actionText: 'Order Now',
+      actionTo: '/printing-binding',
+    },
   },
   {
     id: 'stamps-seals',
@@ -60,19 +74,16 @@ const HOMEPAGE_SERVICE_SECTIONS: ServiceSectionConfig[] = [
     subtitle:
       'Self-inking, pre-inked flash, company round seals, and pocket stamps made to order.',
     icon: Stamp,
-  },
-  {
-    id: 'binding-services',
-    slug: 'binding-services',
-    eyebrow: 'Academic & Office Finishing',
-    title: 'Binding Services',
-    subtitle:
-      'Spiral, wire-o, soft-cover, and hardbound thesis binding with clean lamination.',
-    icon: BookMarked,
+    emptyState: {
+      title: 'No Stamps & Seals Listed',
+      description: 'Check the full services catalog for custom workshop requests.',
+      actionText: 'Explore Services',
+    },
   },
 ];
 
 export const HomePage: React.FC = () => {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const {
     setActiveScrollTarget,
@@ -116,7 +127,6 @@ export const HomePage: React.FC = () => {
       { id: 'catalog-section', target: '/?view=all' },
       { id: 'printing-services', target: '/printing-binding' },
       { id: 'stamps-seals', target: '/services?category=stamps-seals' },
-      { id: 'binding-services', target: '/printing-binding' },
       { id: 'assisted-services', target: '/online-services' },
     ];
 
@@ -333,7 +343,6 @@ export const HomePage: React.FC = () => {
     const grouped: Record<string, Service[]> = {
       'printing-services': [],
       'stamps-seals': [],
-      'binding-services': [],
     };
     services.forEach((srv) => {
       const slug = srv.categorySlug || '';
@@ -493,7 +502,7 @@ export const HomePage: React.FC = () => {
         )}
       </section>
 
-      {/* Printing Services, Stamps & Seals, and Binding Services */}
+      {/* Printing & Binding Services and Stamps & Seals */}
       {HOMEPAGE_SERVICE_SECTIONS.map((section) => {
         const Icon = section.icon;
         const sectionItems = servicesByCategory[section.slug] || [];
@@ -545,10 +554,14 @@ export const HomePage: React.FC = () => {
               <ErrorState title={`${section.title} Unavailable`} message={servicesError} />
             ) : previewItems.length === 0 ? (
               <EmptyState
-                title={`No ${section.title} Listed`}
-                description="Check the full services catalog for custom workshop requests."
-                actionText="Explore Services"
-                onAction={() => {}}
+                title={section.emptyState.title}
+                description={section.emptyState.description}
+                actionText={section.emptyState.actionText}
+                onAction={() => {
+                  if (section.emptyState.actionTo) {
+                    navigate(section.emptyState.actionTo);
+                  }
+                }}
               />
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
